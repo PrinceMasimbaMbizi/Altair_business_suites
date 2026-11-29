@@ -44580,9 +44580,9 @@
                 <div class="abs-grid">
                     <div class="abs-panel">
                         <h2>Add a team member</h2>
-                        <form id="addEmployeeForm" class="abs-form" method="POST"
+                        <form id="addEmployeeForm" class="abs-form" method="post"
                             action="{{ url_for('employees_team') }}">
-                            <input type="hidden" name="action" value="add_employee">
+                            <input type="hidden" name="task_action" value="add_employee">
                             <div><label>Full name *</label><input name="full_name" required
                                     placeholder="Employee full name"></div>
                             <div><label>Email address</label><input type="email" name="email"
@@ -44612,8 +44612,8 @@
                     </div>
                     <div class="abs-panel">
                         <h2>Assign a task</h2>
-                        <form id="addTaskForm" class="abs-form" method="POST" action="{{ url_for('employees_team') }}">
-                            <input type="hidden" name="action" value="add_task">
+                        <form id="addTaskForm" class="abs-form" method="post" action="{{ url_for('employees_team') }}">
+                            <input type="hidden" name="task_action" value="add_task">
                             <div class="abs-full"><label>Task title *</label><input name="title" required
                                     placeholder="What needs to be done?"></div>
                             <div><label>Assign to</label><select name="employee_id">
@@ -44688,7 +44688,7 @@
                                     <td><span class="abs-chip">{{ t.status }}</span></td>
                                     <td>
                                         <form method="post" action="{{ url_for('employees_team') }}"
-                                            class="abs-actions"><input type="hidden" name="action"
+                                            class="abs-actions"><input type="hidden" name="task_action"
                                                 value="update_task"><input type="hidden" name="task_id"
                                                 value="{{ t.id }}"><select name="status">
                                                 <option {% if t.status=='To Do' %}selected{% endif %}>To Do</option>
@@ -51749,4 +51749,4 @@
 
 </body>
 
-</html>SS
+</html>
