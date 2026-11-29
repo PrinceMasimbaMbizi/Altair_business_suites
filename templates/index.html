@@ -44580,7 +44580,8 @@
                 <div class="abs-grid">
                     <div class="abs-panel">
                         <h2>Add a team member</h2>
-                        <form class="abs-form" method="post" action="{{ url_for('employees_team') }}">
+                        <form id="addEmployeeForm" class="abs-form" method="POST"
+                            action="{{ url_for('employees_team') }}">
                             <input type="hidden" name="action" value="add_employee">
                             <div><label>Full name *</label><input name="full_name" required
                                     placeholder="Employee full name"></div>
@@ -44611,7 +44612,7 @@
                     </div>
                     <div class="abs-panel">
                         <h2>Assign a task</h2>
-                        <form class="abs-form" method="post" action="{{ url_for('employees_team') }}">
+                        <form id="addTaskForm" class="abs-form" method="POST" action="{{ url_for('employees_team') }}">
                             <input type="hidden" name="action" value="add_task">
                             <div class="abs-full"><label>Task title *</label><input name="title" required
                                     placeholder="What needs to be done?"></div>
