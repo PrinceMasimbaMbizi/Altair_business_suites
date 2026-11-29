@@ -4120,246 +4120,380 @@ def dashboard():
     )
 
 
-
-
-
-
-
-
-
-
 def ensure_business_management_tables(cursor):
-    """Create the additional ABS business-management tables when needed."""
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS abs_employees (
-            id BIGINT AUTO_INCREMENT PRIMARY KEY,
-            user_id BIGINT NOT NULL,
-            company_id BIGINT NOT NULL,
-            full_name VARCHAR(180) NOT NULL,
-            email VARCHAR(254) NULL,
-            phone VARCHAR(60) NULL,
-            job_title VARCHAR(120) NULL,
-            department VARCHAR(120) NULL,
-            role VARCHAR(40) NOT NULL DEFAULT 'Employee',
-            employment_status VARCHAR(30) NOT NULL DEFAULT 'Active',
-            start_date DATE NULL,
-            address TEXT NULL,
-            emergency_contact VARCHAR(180) NULL,
-            notes TEXT NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            INDEX idx_abs_emp_company (company_id, user_id),
-            UNIQUE KEY uq_abs_emp_email_company (company_id, email)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
-    """)
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS abs_employee_tasks (
-            id BIGINT AUTO_INCREMENT PRIMARY KEY,
-            user_id BIGINT NOT NULL,
-            company_id BIGINT NOT NULL,
-            employee_id BIGINT NULL,
-            title VARCHAR(220) NOT NULL,
-            description TEXT NULL,
-            priority VARCHAR(20) NOT NULL DEFAULT 'Normal',
-            status VARCHAR(30) NOT NULL DEFAULT 'To Do',
-            due_date DATE NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            completed_at DATETIME NULL,
-            INDEX idx_abs_task_company (company_id, user_id),
-            CONSTRAINT fk_abs_task_employee FOREIGN KEY (employee_id)
-                REFERENCES abs_employees(id) ON DELETE SET NULL
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
-    """)
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS abs_documents (
-            id BIGINT AUTO_INCREMENT PRIMARY KEY,
-            user_id BIGINT NOT NULL,
-            company_id BIGINT NOT NULL,
-            title VARCHAR(220) NOT NULL,
-            document_type VARCHAR(80) NOT NULL DEFAULT 'General',
-            description TEXT NULL,
-            file_url TEXT NULL,
-            reference_number VARCHAR(100) NULL,
-            document_date DATE NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            INDEX idx_abs_docs_company (company_id, user_id)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
-    """)
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS abs_notifications (
-            id BIGINT AUTO_INCREMENT PRIMARY KEY,
-            user_id BIGINT NOT NULL,
-            company_id BIGINT NOT NULL,
-            title VARCHAR(220) NOT NULL,
-            message TEXT NOT NULL,
-            category VARCHAR(50) NOT NULL DEFAULT 'General',
-            priority VARCHAR(20) NOT NULL DEFAULT 'Normal',
-            source_type VARCHAR(50) NULL,
-            source_id BIGINT NULL,
-            due_at DATETIME NULL,
-            is_read TINYINT(1) NOT NULL DEFAULT 0,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            INDEX idx_abs_notif_user (user_id, company_id, is_read, created_at)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
-    """)
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS abs_integrations (
-            id BIGINT AUTO_INCREMENT PRIMARY KEY,
-            user_id BIGINT NOT NULL,
-            company_id BIGINT NOT NULL,
-            integration_name VARCHAR(120) NOT NULL,
-            provider VARCHAR(120) NOT NULL,
-            description TEXT NULL,
-            connection_url TEXT NULL,
-            status VARCHAR(30) NOT NULL DEFAULT 'Not connected',
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-            INDEX idx_abs_integrations_company (company_id, user_id)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
-    """)
+    return
 
 
 def ensure_billing_tables(cursor):
-    """Create ABS subscription and payment-ledger tables. No payment is auto-confirmed."""
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS abs_subscriptions (
-            id BIGINT AUTO_INCREMENT PRIMARY KEY,
-            user_id BIGINT NOT NULL,
-            company_id BIGINT NOT NULL,
-            plan_name VARCHAR(80) NOT NULL,
-            billing_cycle VARCHAR(30) NOT NULL DEFAULT 'Monthly',
-            status VARCHAR(40) NOT NULL DEFAULT 'Plan requested',
-            requested_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-            UNIQUE KEY uq_abs_subscription_company (company_id, user_id),
-            INDEX idx_abs_subscription_user (user_id, company_id)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
-    """)
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS abs_billing_payments (
-            id BIGINT AUTO_INCREMENT PRIMARY KEY,
-            user_id BIGINT NOT NULL,
-            company_id BIGINT NOT NULL,
-            amount DECIMAL(14,2) NOT NULL,
-            currency VARCHAR(8) NOT NULL DEFAULT 'ZAR',
-            payment_method VARCHAR(60) NOT NULL,
-            payment_reference VARCHAR(180) NOT NULL,
-            notes TEXT NULL,
-            status VARCHAR(40) NOT NULL DEFAULT 'Pending Verification',
-            submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            verified_at DATETIME NULL,
-            INDEX idx_abs_billing_payment_company (company_id, user_id, submitted_at)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
-    """)
+    return
 
 
 def get_company_context_or_redirect():
     """Return the signed-in user's company, or send them to setup."""
     if not session.get("user_id"):
         return None, redirect(url_for("login"))
+
     db = get_db_connection()
     cur = db.cursor(dictionary=True)
+
     try:
-        cur.execute("SELECT * FROM companies WHERE user_id=%s LIMIT 1", (session["user_id"],))
+        cur.execute(
+            "SELECT * FROM companies WHERE user_id=%s LIMIT 1",
+            (session["user_id"],)
+        )
         company = cur.fetchone()
+
     finally:
         cur.close()
         db.close()
+
     if not company:
         return None, redirect(url_for("company_setup"))
+
     return company, None
 
 
 def _management_page(view_name, **context):
     company, response = get_company_context_or_redirect()
+
     if response:
         return response
+
     context["company"] = company
     context["user_name"] = session.get("user_name")
     context["user_email"] = session.get("user_email")
     context["active_view"] = view_name
+
     return _flask_render_template("index.html", **context)
 
-
+#adding of employees and tasks to the employees team page
 @app.route("/employees-team", methods=["GET", "POST"])
 def employees_team():
     company, response = get_company_context_or_redirect()
+
     if response:
         return response
-    db = get_db_connection()
-    cur = db.cursor(dictionary=True)
+
+    db = None
+    cur = None
+
+    is_ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
+
     try:
+        db = get_db_connection()
+        cur = db.cursor(dictionary=True)
+
         ensure_business_management_tables(cur)
+
         if request.method == "POST":
+
             action = request.form.get("action", "add_employee")
+
+            # ADD EMPLOYEE
             if action == "add_employee":
+
                 full_name = request.form.get("full_name", "").strip()
+                email = request.form.get("email", "").strip() or None
+
                 if not full_name:
-                    flash("Enter the employee's name.", "error")
-                else:
-                    cur.execute("""INSERT INTO abs_employees
-                        (user_id,company_id,full_name,email,phone,job_title,department,role,
-                         employment_status,start_date,address,emergency_contact,notes)
-                        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
-                        (session["user_id"], company["id"], full_name,
-                         request.form.get("email","").strip() or None,
-                         request.form.get("phone","").strip() or None,
-                         request.form.get("job_title","").strip() or None,
-                         request.form.get("department","").strip() or None,
-                         request.form.get("role","Employee"),
-                         request.form.get("employment_status","Active"),
-                         request.form.get("start_date") or None,
-                         request.form.get("address","").strip() or None,
-                         request.form.get("emergency_contact","").strip() or None,
-                         request.form.get("notes","").strip() or None))
-                    db.commit()
-                    flash("Employee added successfully.", "success")
-            elif action == "add_task":
-                title = request.form.get("title","").strip()
-                if not title:
-                    flash("Enter a task title.", "error")
-                else:
-                    employee_id = request.form.get("employee_id") or None
-                    if employee_id:
-                        cur.execute("SELECT id FROM abs_employees WHERE id=%s AND user_id=%s AND company_id=%s",
-                                    (employee_id, session["user_id"], company["id"]))
-                        if not cur.fetchone():
-                            employee_id = None
-                    cur.execute("""INSERT INTO abs_employee_tasks
-                        (user_id,company_id,employee_id,title,description,priority,status,due_date)
-                        VALUES (%s,%s,%s,%s,%s,%s,'To Do',%s)""",
-                        (session["user_id"], company["id"], employee_id, title,
-                         request.form.get("description","").strip() or None,
-                         request.form.get("priority","Normal"),
-                         request.form.get("due_date") or None))
-                    db.commit()
-                    flash("Task assigned successfully.", "success")
-            elif action == "update_task":
-                task_id = request.form.get("task_id")
-                status = request.form.get("status","To Do")
-                if status not in ("To Do","In Progress","Blocked","Completed"):
-                    status = "To Do"
-                cur.execute("""UPDATE abs_employee_tasks SET status=%s,
-                    completed_at=CASE WHEN %s='Completed' THEN NOW() ELSE NULL END
-                    WHERE id=%s AND user_id=%s AND company_id=%s""",
-                    (status,status,task_id,session["user_id"],company["id"]))
+                    if is_ajax:
+                        return jsonify({
+                            "success": False,
+                            "message": "Please enter the employee's name."
+                        }), 400
+
+                    flash("Please enter the employee's name.", "error")
+                    return redirect(url_for("employees_team"))
+
+                cur.execute("""
+                    INSERT INTO abs_employees
+                    (
+                        user_id,
+                        company_id,
+                        full_name,
+                        email,
+                        phone,
+                        job_title,
+                        department,
+                        role,
+                        employment_status,
+                        start_date,
+                        address,
+                        emergency_contact,
+                        notes
+                    )
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                """, (
+                    session["user_id"],
+                    company["id"],
+                    full_name,
+                    email,
+                    request.form.get("phone", "").strip() or None,
+                    request.form.get("job_title", "").strip() or None,
+                    request.form.get("department", "").strip() or None,
+                    request.form.get("role", "Employee"),
+                    request.form.get("employment_status", "Active"),
+                    request.form.get("start_date") or None,
+                    request.form.get("address", "").strip() or None,
+                    request.form.get("emergency_contact", "").strip() or None,
+                    request.form.get("notes", "").strip() or None
+                ))
+
+                employee_id = cur.lastrowid
+
                 db.commit()
-                flash("Task status updated.", "success")
+
+                # RETURN EMPLOYEE DATA WITHOUT REFRESHING
+                if is_ajax:
+                    return jsonify({
+                        "success": True,
+                        "message": "Employee added successfully!",
+                        "employee": {
+                            "id": employee_id,
+                            "full_name": full_name,
+                            "email": email or "",
+                            "phone": request.form.get("phone", "").strip(),
+                            "job_title": request.form.get("job_title", "").strip(),
+                            "department": request.form.get("department", "").strip(),
+                            "role": request.form.get("role", "Employee"),
+                            "employment_status": request.form.get("employment_status", "Active"),
+                            "start_date": request.form.get("start_date", "")
+                        }
+                    })
+
+                flash("Employee added successfully!", "success")
+
+
+            # ADD TASK
+            elif action == "add_task":
+
+                title = request.form.get("title", "").strip()
+                employee_id = request.form.get("employee_id") or None
+                description = request.form.get("description", "").strip() or None
+                priority = request.form.get("priority", "Normal")
+                due_date = request.form.get("due_date") or None
+
+                is_ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
+
+                if not title:
+                    message = "Please enter a task title."
+
+                    if is_ajax:
+                        return jsonify({"success": False, "message": message}), 400
+
+                    flash(message, "error")
+                    return redirect(url_for("employees_team"))
+
+                # VALIDATE EMPLOYEE
+                if employee_id:
+                    try:
+                        employee_id = int(employee_id)
+
+                        cur.execute("""
+                            SELECT id
+                            FROM abs_employees
+                            WHERE id = %s
+                            AND user_id = %s
+                            AND company_id = %s
+                        """, (
+                            employee_id,
+                            session["user_id"],
+                            company["id"]
+                        ))
+
+                        if not cur.fetchone():
+                            message = "The selected employee could not be found."
+
+                            if is_ajax:
+                                return jsonify({"success": False, "message": message}), 400
+
+                            flash(message, "error")
+                            return redirect(url_for("employees_team"))
+
+                    except ValueError:
+                        message = "Invalid employee selected."
+
+                        if is_ajax:
+                            return jsonify({"success": False, "message": message}), 400
+
+                        flash(message, "error")
+                        return redirect(url_for("employees_team"))
+
+                # VALIDATE PRIORITY
+                if priority not in ("Low", "Normal", "High", "Urgent"):
+                    priority = "Normal"
+
+                try:
+                    cur.execute("""
+                        INSERT INTO abs_employee_tasks
+                        (
+                            user_id,
+                            company_id,
+                            employee_id,
+                            title,
+                            description,
+                            priority,
+                            status,
+                            due_date
+                        )
+                        VALUES (%s, %s, %s, %s, %s, %s, 'To Do', %s)
+                    """, (
+                        session["user_id"],
+                        company["id"],
+                        employee_id,
+                        title,
+                        description,
+                        priority,
+                        due_date
+                    ))
+
+                    task_id = cur.lastrowid
+                    db.commit()
+
+                    app.logger.info("TASK CREATED SUCCESSFULLY: %s", task_id)
+
+                    if is_ajax:
+                        return jsonify({
+                            "success": True,
+                            "message": "Task assigned successfully!",
+                            "task": {
+                                "id": task_id,
+                                "title": title,
+                                "description": description or "",
+                                "employee_id": employee_id,
+                                "priority": priority,
+                                "status": "To Do",
+                                "due_date": due_date or "",
+                                "employee_name": ""
+                            }
+                        })
+
+                    flash("Task assigned successfully!", "success")
+
+                except Exception:
+                    db.rollback()
+                    app.logger.exception("TASK INSERT ERROR")
+
+                    if is_ajax:
+                        return jsonify({
+                            "success": False,
+                            "message": "Could not save the task. Please try again."
+                        }), 500
+
+                    flash("Could not save the task.", "error")
+
+            # UPDATE TASK
+            elif action == "update_task":
+
+                task_id = request.form.get("task_id")
+                status = request.form.get("status", "To Do")
+
+                if status not in ("To Do", "In Progress", "Blocked", "Completed"):
+                    status = "To Do"
+
+                cur.execute("""
+                    UPDATE abs_employee_tasks
+                    SET status = %s,
+                        completed_at = CASE
+                            WHEN %s = 'Completed' THEN NOW()
+                            ELSE NULL
+                        END
+                    WHERE id = %s
+                    AND user_id = %s
+                    AND company_id = %s
+                """, (
+                    status,
+                    status,
+                    task_id,
+                    session["user_id"],
+                    company["id"]
+                ))
+
+                db.commit()
+
+                flash("Task updated successfully!", "success")
+
             return redirect(url_for("employees_team"))
-        cur.execute("SELECT * FROM abs_employees WHERE user_id=%s AND company_id=%s ORDER BY created_at DESC",
-                    (session["user_id"],company["id"]))
+
+        # LOAD EMPLOYEES
+        cur.execute("""
+            SELECT *
+            FROM abs_employees
+            WHERE user_id = %s
+            AND company_id = %s
+            ORDER BY created_at DESC
+        """, (
+            session["user_id"],
+            company["id"]
+        ))
+
         employees = cur.fetchall()
-        cur.execute("""SELECT t.*, e.full_name AS employee_name FROM abs_employee_tasks t
-            LEFT JOIN abs_employees e ON e.id=t.employee_id
-            WHERE t.user_id=%s AND t.company_id=%s ORDER BY
-            (t.status='Completed'), t.due_date IS NULL, t.due_date ASC, t.created_at DESC""",
-            (session["user_id"],company["id"]))
+
+        # LOAD TASKS
+        cur.execute("""
+            SELECT
+                t.*,
+                e.full_name AS employee_name
+            FROM abs_employee_tasks t
+            LEFT JOIN abs_employees e
+                ON e.id = t.employee_id
+            WHERE t.user_id = %s
+            AND t.company_id = %s
+            ORDER BY
+                (t.status = 'Completed'),
+                t.due_date IS NULL,
+                t.due_date ASC,
+                t.created_at DESC
+        """, (
+            session["user_id"],
+            company["id"]
+        ))
+
         tasks = cur.fetchall()
-        return _flask_render_template("index.html", active_view="employees_team",
-            company=company, employees=employees, tasks=tasks,
-            user_name=session.get("user_name"), user_email=session.get("user_email"))
+
+        return _flask_render_template(
+            "index.html",
+            active_view="employees_team",
+            company=company,
+            employees=employees,
+            tasks=tasks,
+            user_name=session.get("user_name"),
+            user_email=session.get("user_email")
+        )
+
+    except Exception as e:
+
+        if db:
+            db.rollback()
+
+        app.logger.exception("EMPLOYEES TEAM ERROR")
+
+        error_number = getattr(e, "errno", None)
+
+        if error_number == 1062:
+            error_message = "This email address is already registered for an employee in your company."
+        else:
+            error_message = "Could not complete the operation. Please try again."
+
+        # RETURN ERRORS AS JSON FOR AJAX REQUESTS
+        if is_ajax:
+            return jsonify({
+                "success": False,
+                "message": error_message
+            }), 409 if error_number == 1062 else 500
+
+        flash(error_message, "error")
+        return redirect(url_for("employees_team"))
+
     finally:
-        cur.close()
-        db.close()
+
+        if cur:
+            cur.close()
+
+        if db:
+            db.close()
+
+            
 
 
 @app.route("/documents-reports", methods=["GET", "POST"])
