@@ -37575,7 +37575,7 @@
 
                         </div>
 
-                        <button type="button" class="btn btn-primary" onclick="openAddModal()">
+                        <button type="button" class="btn btn-primary" onclick="openAddCustomerModal()">
 
                             <i class="fa-solid fa-plus"></i>
                             Add Customer
@@ -46568,22 +46568,28 @@
 
         const addModal = document.getElementById("addCustomerModal");
 
-        function openAddModal() {
+        function openAddCustomerModal() {
+
+            if (!addModal) return;
 
             addModal.classList.add("show");
 
             setTimeout(function () {
 
-                document.getElementById("name").focus();
+                const nameInput = document.getElementById("name");
+
+                if (nameInput) nameInput.focus();
 
             }, 100);
 
         }
 
 
-        function closeAddModal() {
+        function closeAddCustomerModal() {
 
-            addModal.classList.remove("show");
+            if (addModal) {
+                addModal.classList.remove("show");
+            }
 
         }
 

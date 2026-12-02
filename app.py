@@ -4255,7 +4255,7 @@ def employees_team():
 
         if request.method == "POST":
 
-            action = request.form.get("action", "add_employee")
+            action = request.form.get("task_action", request.form.get("action", "add_employee"))
 
             # ADD EMPLOYEE
             if action == "add_employee":
