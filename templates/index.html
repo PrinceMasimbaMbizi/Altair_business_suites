@@ -38062,8 +38062,7 @@
                                                 your business relationships in Altair.
                                             </p>
 
-                                            <button type="button" class="btn btn-primary"
-                                                onclick="openAddCustomerModal()">
+                                            <button type="button" class="btn btn-primary" onclick="openAddModal()">
 
                                                 <i class="fa-solid fa-plus"></i>
                                                 Add Your First Customer
@@ -41286,15 +41285,17 @@
                         </div>
                         <form method="POST" action="{{ url_for('add_business_loan') }}" class="loan-form">
                             <div class="loan-form-grid">
-                                <label>Borrower's full name *<input name="borrower_name" required maxlength="180"
-                                        placeholder="e.g. John Banda"></label>
-                                <label>ID / Passport number<input name="id_number" maxlength="100"
-                                        placeholder="Borrower ID"></label>
-                                <label>Phone number<input name="phone" maxlength="60" placeholder="+27..."></label>
-                                <label>Email address<input type="email" name="email" maxlength="180"
-                                        placeholder="name@example.com"></label>
-                                <label class="wide">Residential address<input name="address"
-                                        placeholder="Borrower's address"></label>
+                                <label class="wide">Select existing customer *
+                                    <select name="customer_id" required>
+                                        <option value="">Choose a customer from your saved Customers</option>
+                                        {% for customer in loan_customers|default([]) %}
+                                        <option value="{{ customer.id }}">{{ customer.name }}{% if customer.phone %} —
+                                            {{ customer.phone }}{% endif %}</option>
+                                        {% endfor %}
+                                    </select>
+                                </label>
+                                {% if not loan_customers %}<p class="wide loan-muted">No customers saved yet. Add the
+                                    person once in the Customers section first.</p>{% endif %}
                                 <label>Amount requested (R) *<input type="number" name="amount_requested" min="0.01"
                                         step="0.01" required placeholder="10000"></label>
                                 <label>Approved principal (R)<input type="number" name="principal" min="0" step="0.01"
@@ -41305,13 +41306,21 @@
                                         <option value="Flat">Flat interest (rate for the whole loan)</option>
                                         <option value="Reducing Balance">Reducing balance (annual rate)</option>
                                     </select></label>
-                                <label>Loan duration (months)<input type="number" name="duration_months" min="1"
-                                        max="600" value="1" required></label>
-                                <label>Repayment frequency<select name="repayment_frequency">
-                                        <option>Monthly</option>
-                                        <option>Biweekly</option>
-                                        <option>Weekly</option>
-                                        <option>Daily</option>
+                                <label>Loan duration *<select name="loan_duration" id="loanDurationSelect"
+                                        onchange="setLoanFrequencyForDuration(this)" required>
+                                        <option value="14_days">2 Weeks</option>
+                                        <option value="1_month" selected>1 Month</option>
+                                        <option value="2_months">2 Months</option>
+                                        <option value="3_months">3 Months</option>
+                                        <option value="6_months">6 Months</option>
+                                        <option value="12_months">12 Months</option>
+                                    </select></label>
+                                <label>Repayment frequency<select name="repayment_frequency" id="loanFrequencySelect">
+                                        <option value="Once-off">Once-off</option>
+                                        <option value="Weekly">Weekly</option>
+                                        <option value="Monthly">Monthly</option>
+                                        <option value="Biweekly">Biweekly</option>
+                                        <option value="Daily">Daily</option>
                                     </select></label>
                                 <label>Application date<input type="date" name="application_date"
                                         value="{{ today_date|default('') }}"></label>
@@ -47635,18 +47644,18 @@
             if (button) button.classList.add("active");
         }
 
+
         document.addEventListener("DOMContentLoaded", function () {
-
-            localStorage.removeItem("absOpenLoanPanel");
-
-            const applicationsTab = Array.from(
-                document.querySelectorAll(".loan-subtab")
-            ).find(function (button) {
-                return button.textContent.toLowerCase().includes("applications");
-            });
-
-            showLoanPanel("applications", applicationsTab || null);
-
+            const requestedLoanPanel = new URLSearchParams(window.location.search).get("loan_panel");
+            const rememberedLoanPanel = localStorage.getItem("absOpenLoanPanel");
+            const panelToOpen = requestedLoanPanel || (window.location.search.includes("interest_start=") ? "interest" : rememberedLoanPanel);
+            if (panelToOpen === "interest") {
+                const interestTab = Array.from(document.querySelectorAll(".loan-subtab")).find(function (button) {
+                    return button.textContent.toLowerCase().includes("interest");
+                });
+                showLoanPanel("interest", interestTab || null);
+                localStorage.setItem("absOpenLoanPanel", "interest");
+            }
         });
 
 
@@ -51806,6 +51815,25 @@
         })();
     </script>
 
+
+    <script>
+        function setLoanFrequencyForDuration(durationSelect) {
+            const frequency = document.getElementById("loanFrequencySelect");
+            if (!frequency || !durationSelect) return;
+            const onceOff = ["14_days", "1_month"].includes(durationSelect.value);
+            if (onceOff) {
+                frequency.value = "Once-off";
+                frequency.disabled = false;
+            } else {
+                frequency.disabled = false;
+                if (frequency.value === "Once-off") frequency.value = "Weekly";
+            }
+        }
+        document.addEventListener("DOMContentLoaded", function () {
+            const duration = document.getElementById("loanDurationSelect");
+            if (duration) setLoanFrequencyForDuration(duration);
+        });
+    </script>
 </body>
 
 </html>

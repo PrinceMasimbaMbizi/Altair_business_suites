@@ -8380,6 +8380,9 @@ def ensure_loan_tables(cursor):
             user_id INT NOT NULL,
             loan_number VARCHAR(60) NOT NULL,
             borrower_name VARCHAR(180) NOT NULL,
+            customer_id BIGINT NULL,
+            loan_duration_label VARCHAR(30) NULL,
+            duration_days INT NOT NULL DEFAULT 0,
             id_number VARCHAR(100) NULL,
             phone VARCHAR(60) NULL,
             email VARCHAR(180) NULL,
@@ -8445,6 +8448,9 @@ def ensure_loan_tables(cursor):
     loan_columns = {
         "loan_number": "VARCHAR(60) NULL",
         "borrower_name": "VARCHAR(180) NOT NULL DEFAULT ''",
+        "customer_id": "BIGINT NULL",
+        "loan_duration_label": "VARCHAR(30) NULL",
+        "duration_days": "INT NOT NULL DEFAULT 0",
         "id_number": "VARCHAR(100) NULL",
         "phone": "VARCHAR(60) NULL",
         "email": "VARCHAR(180) NULL",
@@ -8510,9 +8516,11 @@ def _loan_date(value, fallback=None):
     return datetime.strptime(value, "%Y-%m-%d").date()
 
 
-def _loan_due_date(start_date, frequency):
+def _loan_due_date(start_date, frequency, duration_days=0, duration_months=1):
     if not start_date:
         return None
+    if int(duration_days or 0) > 0:
+        return start_date + timedelta(days=int(duration_days))
     frequency = (frequency or "Monthly").lower()
     if frequency == "daily":
         return start_date + timedelta(days=1)
@@ -8520,9 +8528,10 @@ def _loan_due_date(start_date, frequency):
         return start_date + timedelta(days=7)
     if frequency == "biweekly":
         return start_date + timedelta(days=14)
-    month = start_date.month + 1
-    year = start_date.year + (month - 1) // 12
-    month = (month - 1) % 12 + 1
+    months_to_add = max(1, int(duration_months or 1))
+    month_index = start_date.month - 1 + months_to_add
+    year = start_date.year + month_index // 12
+    month = month_index % 12 + 1
     import calendar
     day = min(start_date.day, calendar.monthrange(year, month)[1])
     return date(year, month, day)
@@ -8534,10 +8543,13 @@ def _calculate_loan_totals(principal, rate, interest_type, months, frequency):
     months = max(1, int(months))
     frequency = (frequency or "Monthly").lower()
     periods_per_month = {"daily": 30.4375, "weekly": 4.345, "biweekly": 2.1725, "monthly": 1}
-    periods = max(1, round(months * periods_per_month.get(frequency, 1)))
+    if frequency == "once-off":
+        periods = 1
+    else:
+        periods = max(1, round(months * periods_per_month.get(frequency, 1)))
     if interest_type == "Reducing Balance":
         annual_rate = rate / 100.0
-        period_rate = annual_rate / {"daily": 365, "weekly": 52, "biweekly": 26, "monthly": 12}.get(frequency, 12)
+        period_rate = annual_rate / {"daily": 365, "weekly": 52, "biweekly": 26, "monthly": 12, "once-off": 1}.get(frequency, 12)
         if period_rate == 0:
             installment = principal / periods
             total = principal
@@ -8927,13 +8939,25 @@ def items():
         
         
         cursor.execute("""
+            SELECT id, name, email, phone, company_name, address, city, country
+            FROM customers
+            WHERE user_id = %s
+            ORDER BY name ASC
+        """, (user_id,))
+        loan_customers = cursor.fetchall() or []
+
+        cursor.execute("""
             SELECT l.*,
                    COALESCE(l.disbursement_date, l.application_date) AS loan_taken_date,
-                   CASE
-                       WHEN l.disbursement_date IS NOT NULL
-                       THEN DATE_ADD(l.disbursement_date, INTERVAL GREATEST(COALESCE(l.duration_months, 1), 1) MONTH)
-                       ELSE NULL
-                   END AS loan_return_date,
+                   COALESCE(
+                       l.first_payment_date,
+                       CASE
+                           WHEN l.disbursement_date IS NULL THEN NULL
+                           WHEN COALESCE(l.duration_days, 0) > 0
+                               THEN DATE_ADD(l.disbursement_date, INTERVAL l.duration_days DAY)
+                           ELSE DATE_ADD(l.disbursement_date, INTERVAL GREATEST(COALESCE(l.duration_months, 1), 1) MONTH)
+                       END
+                   ) AS loan_return_date,
                    CASE WHEN l.next_payment_date < CURRENT_DATE()
                               AND COALESCE(l.total_outstanding, 0) > 0
                         THEN 'Overdue' ELSE l.loan_status END AS loan_status,
@@ -9144,6 +9168,7 @@ def items():
 
             
             loan_records=loan_records,
+            loan_customers=loan_customers,
             loan_applications=loan_applications,
             approved_loans=approved_loans,
             disbursed_loans=disbursed_loans,
@@ -9239,7 +9264,7 @@ def items():
             total_money_out=0,
 
             
-            loan_records=[], loan_applications=[], approved_loans=[],
+            loan_records=[], loan_customers=[], loan_applications=[], approved_loans=[],
             disbursed_loans=[], loan_repayments=[], overdue_loans=[],
             total_loans_issued=0, available_loan_funds=0,
             profit_start=date(date.today().year, 1, 1).isoformat(),
@@ -9301,13 +9326,17 @@ def add_business_loan():
     db = None
     cursor = None
     try:
-        borrower_name = request.form.get("borrower_name", "").strip()
-        if not borrower_name:
-            raise ValueError("Borrower's full name is required.")
+        customer_id = int(request.form.get("customer_id", "0") or 0)
+        if customer_id <= 0:
+            raise ValueError("Select a customer already saved in Customers.")
         amount_requested = float(request.form.get("amount_requested", "0") or 0)
         principal = float(request.form.get("principal", "0") or 0)
         rate = float(request.form.get("interest_rate", "0") or 0)
-        months = int(request.form.get("duration_months", "1") or 1)
+        duration_choice = (request.form.get("loan_duration") or "1_month").strip()
+        duration_days = 14 if duration_choice == "14_days" else 0
+        duration_months = 1 if duration_choice in ("14_days", "1_month") else int(duration_choice.replace("_months", ""))
+        duration_label = "2 Weeks" if duration_choice == "14_days" else ("1 Month" if duration_choice == "1_month" else f"{duration_months} Months")
+        months = duration_months
         if amount_requested <= 0 or principal < 0 or rate < 0 or months < 1:
             raise ValueError("Enter valid loan amounts, interest and duration.")
         if principal > amount_requested:
@@ -9316,7 +9345,9 @@ def add_business_loan():
         if interest_type not in ("Flat", "Reducing Balance"):
             interest_type = "Flat"
         frequency = request.form.get("repayment_frequency", "Monthly")
-        if frequency not in ("Daily", "Weekly", "Biweekly", "Monthly"):
+        if duration_choice in ("14_days", "1_month"):
+            frequency = "Once-off"
+        elif frequency not in ("Daily", "Weekly", "Biweekly", "Monthly"):
             frequency = "Monthly"
         status = request.form.get("loan_status", "Pending")
         if status not in ("Pending", "Approved", "Active"):
@@ -9339,18 +9370,23 @@ def add_business_loan():
                 raise ValueError("Approve the loan before recording a disbursement.")
             status = "Active"
             disbursement_date = disbursement_date or today
-            first_payment_date = first_payment_date or _loan_due_date(disbursement_date, frequency)
+            first_payment_date = first_payment_date or _loan_due_date(disbursement_date, frequency, duration_days, months)
         elif status == "Active":
             status = "Approved"
         next_payment_date = first_payment_date if amount_disbursed > 0 else None
         loan_number = "LN-{}-{}".format(user_id, datetime.now().strftime("%y%m%d%H%M%S%f"))
 
         db = get_db_connection()
-        cursor = db.cursor()
+        cursor = db.cursor(dictionary=True)
         ensure_loan_tables(cursor)
+        cursor.execute("SELECT id, name, email, phone, address FROM customers WHERE id=%s AND user_id=%s LIMIT 1", (customer_id, user_id))
+        selected_customer = cursor.fetchone()
+        if not selected_customer:
+            raise ValueError("The selected customer was not found in your Customers list.")
+        borrower_name = selected_customer.get("name") or ""
         cursor.execute("""
             INSERT INTO business_loans (
-                user_id, loan_number, borrower_name, id_number, phone, email, address,
+                user_id, loan_number, borrower_name, customer_id, loan_duration_label, duration_days, id_number, phone, email, address,
                 amount_requested, principal, interest_rate, interest_type, duration_months,
                 repayment_frequency, total_interest, total_repayable, installment_amount,
                 loan_status, application_date, approval_date, first_payment_date,
@@ -9359,14 +9395,11 @@ def add_business_loan():
                 next_payment_date, notes
             ) VALUES (
                 %s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,
-                %s,%s,%s,%s,%s,%s,%s,%s,%s
+                %s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s
             )
         """, (
-            user_id, loan_number, borrower_name,
-            request.form.get("id_number", "").strip(),
-            request.form.get("phone", "").strip(),
-            request.form.get("email", "").strip(),
-            request.form.get("address", "").strip(),
+            user_id, loan_number, borrower_name, customer_id, duration_label, duration_days,
+            "", selected_customer.get("phone") or "", selected_customer.get("email") or "", selected_customer.get("address") or "",
             amount_requested, principal, rate, interest_type, months, frequency,
             total_interest, total_repayable, installment, status, application_date,
             approval_date, first_payment_date, amount_disbursed, disbursement_date,
@@ -9407,8 +9440,8 @@ def disburse_business_loan(loan_id):
         amount = float(request.form.get("amount_disbursed", "0") or 0)
         disbursement_date = _loan_date(request.form.get("disbursement_date"), date.today())
         first_payment_date = _loan_date(request.form.get("first_payment_date"), None)
-        if amount <= 0 or not first_payment_date:
-            raise ValueError("Enter a valid disbursement amount and first payment date.")
+        if amount <= 0:
+            raise ValueError("Enter a valid disbursement amount.")
         db = get_db_connection()
         cursor = db.cursor(dictionary=True)
         ensure_loan_tables(cursor)
@@ -9422,6 +9455,12 @@ def disburse_business_loan(loan_id):
         if amount > principal:
             raise ValueError("Disbursement cannot exceed the approved principal.")
         frequency = loan.get("repayment_frequency") or "Monthly"
+        first_payment_date = first_payment_date or _loan_due_date(
+            disbursement_date,
+            frequency,
+            loan.get("duration_days") or 0,
+            loan.get("duration_months") or 1
+        )
         cursor.execute("""
             UPDATE business_loans SET loan_status='Active', amount_disbursed=%s,
                 disbursement_date=%s, first_payment_date=%s, next_payment_date=%s,
@@ -9507,7 +9546,11 @@ def add_business_loan_repayment():
         new_interest = max(0, round(interest_left - interest_paid, 2))
         new_total = round(new_principal + new_interest, 2)
         new_status = "Completed" if new_total <= 0 else "Active"
-        next_date = None if new_total <= 0 else _loan_due_date(payment_date, loan.get("repayment_frequency"))
+        next_date = None if new_total <= 0 else (
+            loan.get("first_payment_date") or loan.get("next_payment_date")
+            if (loan.get("repayment_frequency") or "").lower() == "once-off"
+            else _loan_due_date(payment_date, loan.get("repayment_frequency"))
+        )
         cursor.execute("""
             UPDATE business_loans SET
                 amount_repaid=COALESCE(amount_repaid,0)+%s,
