@@ -38062,7 +38062,8 @@
                                                 your business relationships in Altair.
                                             </p>
 
-                                            <button type="button" class="btn btn-primary" onclick="openAddModal()">
+                                            <button type="button" class="btn btn-primary"
+                                                onclick="openAddCustomerModal()">
 
                                                 <i class="fa-solid fa-plus"></i>
                                                 Add Your First Customer
@@ -47634,18 +47635,18 @@
             if (button) button.classList.add("active");
         }
 
-
         document.addEventListener("DOMContentLoaded", function () {
-            const requestedLoanPanel = new URLSearchParams(window.location.search).get("loan_panel");
-            const rememberedLoanPanel = localStorage.getItem("absOpenLoanPanel");
-            const panelToOpen = requestedLoanPanel || (window.location.search.includes("interest_start=") ? "interest" : rememberedLoanPanel);
-            if (panelToOpen === "interest") {
-                const interestTab = Array.from(document.querySelectorAll(".loan-subtab")).find(function (button) {
-                    return button.textContent.toLowerCase().includes("interest");
-                });
-                showLoanPanel("interest", interestTab || null);
-                localStorage.setItem("absOpenLoanPanel", "interest");
-            }
+
+            localStorage.removeItem("absOpenLoanPanel");
+
+            const applicationsTab = Array.from(
+                document.querySelectorAll(".loan-subtab")
+            ).find(function (button) {
+                return button.textContent.toLowerCase().includes("applications");
+            });
+
+            showLoanPanel("applications", applicationsTab || null);
+
         });
 
 
