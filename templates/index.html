@@ -11,6 +11,9 @@
         referrerpolicy="no-referrer" />
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- ============================================================
+         FRONTEND STYLES — GLOBAL LAYOUT, COMPONENTS AND RESPONSIVE DESIGN
+         ============================================================ -->
     <style>
         /* 
            RESET
@@ -35482,6 +35485,7 @@
             }
         }
     </style>
+    <!-- JAVASCRIPT PART 1: Save and apply theme, accent colour and display preferences. -->
     <script id="altair-workspace-preferences">
         (function () {
             const root = document.documentElement;
@@ -36124,6 +36128,7 @@
 
         }
     </style>
+    <!-- JAVASCRIPT PART 2: Open Otis automatically when the dashboard is requested. -->
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             const params = new URLSearchParams(window.location.search);
@@ -40935,7 +40940,8 @@
                                 <button type="button" class="altair-ai-close" aria-label="Close"
                                     onclick="closeRecurringModal()">×</button>
                             </div>
-                            <form method="POST" action="/recurring-payments/add" class="modal-body">
+
+                            <form method="POST" action="{{ url_for('add_recurring_payment') }}" class="modal-body">
                                 <div class="form-grid">
                                     <label>Payment name
                                         <input name="payment_name" type="text" required placeholder="e.g. Office rent">
@@ -40948,10 +40954,8 @@
                                     </label>
                                     <label>Frequency
                                         <select name="frequency" required>
-                                            <option>Daily</option>
                                             <option>Weekly</option>
                                             <option selected>Monthly</option>
-                                            <option>Quarterly</option>
                                             <option>Yearly</option>
                                         </select>
                                     </label>
@@ -45741,6 +45745,7 @@
         </main>
     </div>
     {% if active_view == 'dashboard' %}
+    <!-- JAVASCRIPT PART 3: Otis AI business insights, chat requests and dashboard data. -->
     <script>
 
 
@@ -46516,6 +46521,7 @@
     </script>
     {% endif %}
     {% if active_view == 'customer' %}
+    <!-- JAVASCRIPT PART 4: Sidebar navigation and mobile menu behaviour. -->
     <script>
 
 
@@ -47051,6 +47057,7 @@
     </script>
     {% endif %}
     {% if active_view == 'invoice' %}
+    <!-- JAVASCRIPT PART 5: Invoice and quotation creation modal controls. -->
     <script>
 
 
@@ -47304,6 +47311,7 @@
     </script>
     {% endif %}
     {% if active_view == 'invoice_view' %}
+    <!-- JAVASCRIPT PART 6: Invoice and quotation document actions and printing. -->
     <script>
         (function () {
             const paper = document.getElementById("quotationPaper");
@@ -47342,6 +47350,7 @@
     </script>
     {% endif %}
     {% if active_view == 'quotation_view' %}
+    <!-- JAVASCRIPT PART 7: Shared modal open, close and keyboard helpers. -->
     <script>
         (function () {
             "use strict";
@@ -47487,6 +47496,7 @@
     </script>
     {% endif %}
     {% if active_view == 'items' %}
+    <!-- JAVASCRIPT PART 8: Transaction modal controls. -->
     <script>
 
 
@@ -48153,6 +48163,7 @@
     </script>
     {% endif %}
     {% if active_view == 'transactions' %}
+    <!-- JAVASCRIPT PART 9: AI Lead Finder saved-lead modal controls. -->
     <script>
 
         const modal = document.getElementById('transactionModal');
@@ -48166,6 +48177,7 @@
     </script>
     {% endif %}
     {% if active_view == 'ai_leads' %}
+    <!-- JAVASCRIPT PART 10: Filter the current AI Lead Finder results. -->
     <script>
 
 
@@ -48507,6 +48519,7 @@
 
 
     </script>
+    <!-- JAVASCRIPT PART 11: Business analytics charts. -->
     <script>
 
         function filterCurrentSearchLeads() {
@@ -48521,6 +48534,7 @@
     </script>
     {% endif %}
     {% if active_view == 'business_analytics' %}
+    <!-- JAVASCRIPT PART 12: Settings page logo preview. -->
     <script>
 
         // Chart data prepared by Flask using json.dumps()
@@ -48664,6 +48678,7 @@
     </script>
     {% endif %}
     {% if active_view == 'settings' %}
+    <!-- JAVASCRIPT PART 13: Help page search. -->
     <script>
         (function () {
             // Settings page logo preview; scoped to avoid duplicate global declarations.
@@ -48692,6 +48707,7 @@
     </script>
     {% endif %}
     {% if active_view == 'help_support' %}
+    <!-- JAVASCRIPT PART 14: Company setup logo preview. -->
     <script>
 
         (function () {
@@ -48711,6 +48727,7 @@
     </script>
     {% endif %}
     {% if active_view == 'company_setup' %}
+    <!-- JAVASCRIPT PART 15: Forecasting chart. -->
     <script>
         (function () {
             // Company setup logo preview, safely scoped and guarded.
@@ -48739,6 +48756,7 @@
     </script>
     {% endif %}
     {% if active_view == 'forecasting' %}
+    <!-- JAVASCRIPT PART 16: Workspace page actions and integration notices. -->
     <script>
 
         const ctx = document.getElementById('forecastChart');
@@ -48766,6 +48784,7 @@
 
     </script>
     {% endif %}
+    <!-- JAVASCRIPT PART 17: Workspace loading screen and page preparation. -->
     <script>
         (function () {
             // The dashboard loader is dismissed only by the preload manager after the
@@ -48779,6 +48798,7 @@
 
 
     {% if active_view == 'dashboard' and show_workspace_loader %}
+    <!-- JAVASCRIPT PART 18: Remove the old dashboard welcome popup. -->
     <script>
         /* WORKSPACE LOADER:
            This runs once after login. It opens the main pages quietly in the
@@ -51702,6 +51722,7 @@
     </style>
 
 
+    <!-- JAVASCRIPT PART 19: Repair inventory investment and recurring-payment buttons. -->
     <script>
         /* ABS interaction repair: make the investment and recurring-payment launchers reliable
            even if another module script has scoped or failed to expose its inline handler. */

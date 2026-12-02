@@ -1,3 +1,7 @@
+
+# ============================================================
+# 1. IMPORTS AND REQUIRED LIBRARIES
+# ============================================================
 import types
 
 from flask import (Flask,render_template as _flask_render_template,request,redirect,url_for,flash as _flask_flash,session,send_from_directory,abort,jsonify)
@@ -51,6 +55,10 @@ cloudinary.config(
 
 
 
+
+# ============================================================
+# 3. FLASK APP, SESSION AND TEMPLATE CONFIGURATION
+# ============================================================
 app = Flask(__name__)
 
 
@@ -347,6 +355,10 @@ app.jinja_env.filters["money"] = format_money
 
 
 
+
+# ============================================================
+# 6. DATABASE CONNECTION AND CURRENT USER / COMPANY HELPERS
+# ============================================================
 def get_db_connection():
     """Open a MySQL connection using Render environment variables."""
     required = ("DB_HOST", "DB_USER", "DB_PASSWORD", "DB_NAME")
@@ -470,6 +482,10 @@ def get_current_company_id():
 
 
 
+
+# ============================================================
+# 7. COMPANY LOGO ROUTE
+# ============================================================
 @app.route("/company-logo")
 def company_logo():
 
@@ -569,6 +585,10 @@ def company_logo():
     "/register",
     methods=["GET", "POST"]
 )
+
+# ============================================================
+# 8. USER REGISTRATION
+# ============================================================
 def register():
 
     
@@ -795,6 +815,10 @@ def register():
     "/login",
     methods=["GET", "POST"]
 )
+
+# ============================================================
+# 9. USER LOGIN
+# ============================================================
 def login():
 
     
@@ -970,6 +994,10 @@ def login():
 
 
 @app.route("/logout")
+
+# ============================================================
+# 10. USER LOGOUT
+# ============================================================
 def logout():
 
     session.clear()
@@ -992,6 +1020,10 @@ def logout():
 
 
 @app.route("/company-setup", methods=["GET", "POST"])
+
+# ============================================================
+# 11. COMPANY PROFILE SETUP
+# ============================================================
 def company_setup():
 
     if "user_id" not in session:
@@ -1413,6 +1445,10 @@ def company_setup():
 
 
 
+
+# ============================================================
+# 12. REVENUE FORECASTING CALCULATION
+# ============================================================
 def predict_next_month_revenue(monthly_revenue):
 
     """
@@ -1727,6 +1763,10 @@ print("Training examples:", len(OTIS_QUESTIONS))
 print("Recognised intents:", len(set(OTIS_INTENTS)))
 
 
+
+# ============================================================
+# 13. OTIS AI — LOAD BUSINESS DATA AND ANALYSE PERFORMANCE
+# ============================================================
 def get_business_ai_data(user_id):
 
     db = None
@@ -3152,6 +3192,10 @@ OTIS_APP_KNOWLEDGE = {
     "otis": ("Otis Business Advisor", "/", "Otis can summarise recorded revenue, expenses, invoices, customers, leads, cash flow, forecasts, and business indicators. Its answers depend on the saved data and implemented features; it must not invent missing facts."),
 }
 
+
+# ============================================================
+# 15. OTIS AI — KNOWLEDGE FILES AND DATABASE RECORD SEARCH
+# ============================================================
 def _otis_norm(value):
     value = str(value or "").lower()
     return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9@._+\-\s]", " ", value)).strip()
@@ -3301,6 +3345,10 @@ def _otis_search_records(user_id, message):
 
 
 @app.route("/api/ai/chat", methods=["POST"])
+
+# ============================================================
+# 16. OTIS AI CHAT API
+# ============================================================
 def altair_ai_chat():
     if "user_id" not in session:
         return jsonify({"success": False, "message": "Please login first."}), 401
@@ -3395,6 +3443,10 @@ def altair_ai_chat():
 
 
 @app.route("/api/ai/business-insights", methods=["GET"])
+
+# ============================================================
+# 17. OTIS AI BUSINESS INSIGHTS API
+# ============================================================
 def api_business_insights():
 
     if "user_id" not in session:
@@ -3918,6 +3970,10 @@ def api_business_insights():
 
 
 @app.route("/help-support", methods=["GET", "POST"])
+
+# ============================================================
+# 18. HELP AND SUPPORT
+# ============================================================
 def help_support():
     """Help centre and user-owned support tickets."""
     if "user_id" not in session:
@@ -4053,6 +4109,10 @@ def help_support():
 
 
 @app.route("/")
+
+# ============================================================
+# 19. MAIN DASHBOARD
+# ============================================================
 def dashboard():
 
     if "user_id" not in session:
@@ -4120,6 +4180,10 @@ def dashboard():
     )
 
 
+
+# ============================================================
+# 20. EMPLOYEES, DOCUMENTS, NOTIFICATIONS AND INTEGRATIONS HELPERS
+# ============================================================
 def ensure_business_management_tables(cursor):
     return
 
@@ -4168,6 +4232,10 @@ def _management_page(view_name, **context):
 
 #adding of employees and tasks to the employees team page
 @app.route("/employees-team", methods=["GET", "POST"])
+
+# ============================================================
+# 21. EMPLOYEES AND TEAM MANAGEMENT
+# ============================================================
 def employees_team():
     company, response = get_company_context_or_redirect()
 
@@ -4497,6 +4565,10 @@ def employees_team():
 
 
 @app.route("/documents-reports", methods=["GET", "POST"])
+
+# ============================================================
+# 22. DOCUMENTS AND REPORTS
+# ============================================================
 def documents_reports():
     company, response = get_company_context_or_redirect()
     if response:
@@ -4534,6 +4606,10 @@ def documents_reports():
 
 
 @app.route("/notifications", methods=["GET", "POST"])
+
+# ============================================================
+# 23. NOTIFICATIONS
+# ============================================================
 def notifications():
     company, response = get_company_context_or_redirect()
     if response:
@@ -4642,6 +4718,10 @@ def notifications():
 
 
 @app.route("/integrations", methods=["GET", "POST"])
+
+# ============================================================
+# 24. INTEGRATIONS
+# ============================================================
 def integrations():
     company, response = get_company_context_or_redirect()
     if response:
@@ -4846,6 +4926,10 @@ def coming_soon(feature):
 
 
 @app.route("/forecasting", methods=["GET", "POST"])
+
+# ============================================================
+# 25. FORECASTING PAGE
+# ============================================================
 def forecasting():
     """Build a transparent planning forecast from this company's recorded invoices and expenses."""
     if "user_id" not in session:
@@ -5027,6 +5111,10 @@ def forecasting():
 
 
 @app.route("/customers", endpoint="customers")
+
+# ============================================================
+# 26. CUSTOMER MANAGEMENT — CUSTOMER LIST AND COMPATIBILITY ROUTE
+# ============================================================
 def customers_compatibility():
     return redirect(url_for("customer"))
 
@@ -5040,6 +5128,10 @@ def customers_compatibility():
 
 
 @app.route("/customer")
+
+# ============================================================
+# 27. CUSTOMER MANAGEMENT — CUSTOMER LIST
+# ============================================================
 def customer():
 
     if "user_id" not in session:
@@ -5195,6 +5287,10 @@ def customer():
     "/customer/add",
     methods=["POST"]
 )
+
+# ============================================================
+# 28. CUSTOMER MANAGEMENT — ADD CUSTOMER
+# ============================================================
 def add_customer():
 
     if "user_id" not in session:
@@ -5358,6 +5454,10 @@ def add_customer():
 
 
 @app.route("/customer/<int:customer_id>/history")
+
+# ============================================================
+# 29. CUSTOMER MANAGEMENT — CUSTOMER HISTORY
+# ============================================================
 def customer_history(customer_id):
 
     
@@ -5565,6 +5665,10 @@ def customer_history(customer_id):
     "/customer/<int:customer_id>/edit",
     methods=["POST"]
 )
+
+# ============================================================
+# 30. CUSTOMER MANAGEMENT — EDIT CUSTOMER
+# ============================================================
 def edit_customer(customer_id):
 
     if "user_id" not in session:
@@ -5700,6 +5804,10 @@ def edit_customer(customer_id):
     "/customer/<int:customer_id>/delete",
     methods=["POST"]
 )
+
+# ============================================================
+# 31. CUSTOMER MANAGEMENT — DELETE CUSTOMER
+# ============================================================
 def delete_customer(customer_id):
 
     if "user_id" not in session:
@@ -5782,6 +5890,10 @@ def delete_customer(customer_id):
 
 
 @app.route("/invoice")
+
+# ============================================================
+# 32. INVOICE PART — INVOICE LIST AND SUMMARY
+# ============================================================
 def invoice():
 
     
@@ -6035,6 +6147,10 @@ def invoice():
     "/invoice/create",
     methods=["POST"]
 )
+
+# ============================================================
+# 33. INVOICE PART — CREATE / SAVE INVOICE
+# ============================================================
 def create_invoice():
 
     
@@ -6333,6 +6449,10 @@ def create_invoice():
 
 
 @app.route("/quotations/create", methods=["POST"])
+
+# ============================================================
+# 34. QUOTATION PART — CREATE QUOTATION
+# ============================================================
 def create_quotation():
     """Create a quotation for the authenticated user's own account."""
     if "user_id" not in session:
@@ -6501,6 +6621,10 @@ def create_quotation():
 
 
 
+
+# ============================================================
+# 35. QUOTATION PART — SHARING, PUBLIC VIEW AND DOWNLOAD
+# ============================================================
 def quotation_share_token(quotation_id):
     serializer = URLSafeSerializer(app.secret_key, salt="altair-public-quotation-v1")
     return serializer.dumps({"quotation_id": int(quotation_id)})
@@ -6567,6 +6691,10 @@ def download_quotation(quotation_id):
 
 
 @app.route("/quotations/<int:quotation_id>", methods=["GET"])
+
+# ============================================================
+# 36. QUOTATION PART — VIEW AND UPDATE QUOTATION
+# ============================================================
 def view_quotation(quotation_id):
     """Display one quotation belonging to the currently authenticated user."""
     if "user_id" not in session:
@@ -6672,6 +6800,10 @@ def update_quotation_status(quotation_id):
     "/invoice/view/<int:invoice_id>",
     methods=["GET"]
 )
+
+# ============================================================
+# 37. INVOICE PART — VIEW INVOICE DETAILS
+# ============================================================
 def view_invoice(invoice_id):
 
     
@@ -6773,6 +6905,10 @@ def view_invoice(invoice_id):
 
 
 @app.route("/invoice/<int:invoice_id>/download", methods=["GET"])
+
+# ============================================================
+# 38. INVOICE PART — DOWNLOAD INVOICE
+# ============================================================
 def download_invoice(invoice_id):
     if "user_id" not in session:
         return redirect(url_for("login"))
@@ -6805,6 +6941,10 @@ def download_invoice(invoice_id):
     "/invoice/<int:invoice_id>/paid",
     methods=["POST"]
 )
+
+# ============================================================
+# 39. INVOICE PART — MARK INVOICE AS PAID
+# ============================================================
 def mark_invoice_paid(invoice_id):
 
     
@@ -6895,6 +7035,10 @@ def mark_invoice_paid(invoice_id):
     "/invoice/<int:invoice_id>/delete",
     methods=["POST"]
 )
+
+# ============================================================
+# 40. INVOICE PART — DELETE INVOICE
+# ============================================================
 def delete_invoice(invoice_id):
 
     
@@ -6986,6 +7130,10 @@ def delete_invoice(invoice_id):
     "/invoice/<int:invoice_id>/remind",
     methods=["POST"]
 )
+
+# ============================================================
+# 41. INVOICE PART — SEND PAYMENT REMINDER
+# ============================================================
 def remind_invoice(invoice_id):
 
     if "user_id" not in session:
@@ -7065,6 +7213,10 @@ def remind_invoice(invoice_id):
     "/expenses/add",
     methods=["POST"]
 )
+
+# ============================================================
+# 42. MONEY OUT PART — ADD / DELETE EXPENSES
+# ============================================================
 def add_expense():
 
     if "user_id" not in session:
@@ -7297,6 +7449,10 @@ def delete_expense(expense_id):
     "/investments/add",
     methods=["POST"]
 )
+
+# ============================================================
+# 43. MONEY OUT PART — ADD / DELETE INVESTMENTS
+# ============================================================
 def add_investment():
 
     if "user_id" not in session:
@@ -7536,6 +7692,10 @@ def delete_investment(investment_id):
     "/recurring/add",
     methods=["POST"]
 )
+
+# ============================================================
+# 44. MONEY OUT PART — RECURRING PAYMENTS
+# ============================================================
 def add_recurring_payment():
 
     if "user_id" not in session:
@@ -7799,6 +7959,10 @@ def delete_recurring_payment(payment_id):
 
 
 
+
+# ============================================================
+# 45. RECURRING PAYMENT DATE AND PROCESSING HELPERS
+# ============================================================
 def convert_to_date(value):
 
     """
@@ -8205,6 +8369,10 @@ def process_recurring_payments(
 
 
 
+
+# ============================================================
+# 46. LOAN MANAGEMENT — DATABASE TABLES AND CALCULATIONS
+# ============================================================
 def ensure_loan_tables(cursor):
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS business_loans (
@@ -8392,6 +8560,10 @@ def _calculate_loan_totals(principal, rate, interest_type, months, frequency):
 
 
 @app.route("/items")
+
+# ============================================================
+# 47. ITEMS / INVENTORY PAGE — PRODUCTS AND SERVICES
+# ============================================================
 def items():
 
     
@@ -9118,6 +9290,10 @@ def items():
 
 
 @app.route("/business-loans/add", methods=["POST"])
+
+# ============================================================
+# 48. LOAN MANAGEMENT — ADD AND DISBURSE BUSINESS LOANS
+# ============================================================
 def add_business_loan():
     if "user_id" not in session:
         return redirect(url_for("login"))
@@ -9280,6 +9456,10 @@ def disburse_business_loan(loan_id):
 
 
 @app.route("/business-loans/repayments/add", methods=["POST"])
+
+# ============================================================
+# 49. LOAN MANAGEMENT — RECORD REPAYMENTS AND PAYMENT STATUS
+# ============================================================
 def add_business_loan_repayment():
     if "user_id" not in session:
         return redirect(url_for("login"))
@@ -9447,6 +9627,10 @@ def update_business_loan_payment_status(loan_id):
     "/items/add",
     methods=["POST"]
 )
+
+# ============================================================
+# 50. ITEMS / INVENTORY — ADD ITEM
+# ============================================================
 def add_item():
 
     if "user_id" not in session:
@@ -9658,6 +9842,10 @@ def add_item():
     "/items/edit/<int:item_id>",
     methods=["POST"]
 )
+
+# ============================================================
+# 51. ITEMS / INVENTORY — EDIT ITEM
+# ============================================================
 def edit_item(item_id):
 
     if "user_id" not in session:
@@ -9861,6 +10049,10 @@ def edit_item(item_id):
     "/items/delete/<int:item_id>",
     methods=["POST"]
 )
+
+# ============================================================
+# 52. ITEMS / INVENTORY — DELETE ITEM
+# ============================================================
 def delete_item(item_id):
 
     if "user_id" not in session:
@@ -9948,6 +10140,10 @@ def delete_item(item_id):
     "/settings",
     methods=["GET", "POST"]
 )
+
+# ============================================================
+# 53. SETTINGS AND COMPANY PREFERENCES
+# ============================================================
 def settings():
 
     if "user_id" not in session:
@@ -10503,6 +10699,10 @@ def settings():
 
 
 @app.route("/ai-leads")
+
+# ============================================================
+# 54. AI LEAD FINDER — LEAD DASHBOARD
+# ============================================================
 def ai_leads():
 
     if "user_id" not in session:
@@ -10657,6 +10857,10 @@ def ai_leads():
     "/ai-leads/add",
     methods=["POST"]
 )
+
+# ============================================================
+# 55. AI LEAD FINDER — ADD / UPDATE / DELETE LEADS
+# ============================================================
 def add_ai_lead():
 
     if "user_id" not in session:
@@ -11176,6 +11380,10 @@ def delete_ai_lead(lead_id):
     "/ai-leads/search",
     methods=["POST"]
 )
+
+# ============================================================
+# 56. AI LEAD FINDER — SEARCH FOR POTENTIAL CUSTOMERS
+# ============================================================
 def search_ai_leads():
 
     
@@ -11960,6 +12168,10 @@ def search_ai_leads():
 
 
 
+
+# ============================================================
+# 57. AI LEAD FINDER — COMPANY AND LEAD DATABASE HELPERS
+# ============================================================
 def get_company_for_user(
     user_id
 ):
@@ -12403,6 +12615,10 @@ def qualify_lead_with_ai(lead, service, target_industry, target_location, busine
 
 
 @app.route("/save-google-lead", methods=["POST"])
+
+# ============================================================
+# 59. AI LEAD FINDER — SAVE GOOGLE BUSINESS LEAD
+# ============================================================
 def save_google_lead():
 
     if "user_id" not in session:
@@ -12583,6 +12799,10 @@ def save_google_lead():
 
 
 @app.route("/business-analytics", methods=["GET"])
+
+# ============================================================
+# 60. BUSINESS ANALYTICS
+# ============================================================
 def business_analytics():
     """Display analytics based on the logged-in user's own business records."""
     if "user_id" not in session:
@@ -12824,6 +13044,10 @@ def business_analytics():
 
 
 
+
+# ============================================================
+# 61. MANUAL TRANSACTIONS — DATABASE TABLE
+# ============================================================
 def ensure_manual_transactions_table(cursor):
     """Create the manual ledger table if it does not already exist."""
     cursor.execute("""
@@ -12852,6 +13076,10 @@ def ensure_manual_transactions_table(cursor):
 
 
 @app.route("/transactions", methods=["GET"])
+
+# ============================================================
+# 62. TRANSACTIONS — VIEW TRANSACTION HISTORY
+# ============================================================
 def transactions():
     if "user_id" not in session:
         return redirect(url_for("login"))
@@ -12996,6 +13224,10 @@ def transactions():
 
 
 @app.route("/transactions/add", methods=["POST"])
+
+# ============================================================
+# 63. TRANSACTIONS — ADD MANUAL TRANSACTION
+# ============================================================
 def add_manual_transaction():
     if "user_id" not in session:
         return redirect(url_for("login"))
@@ -13060,6 +13292,10 @@ def add_manual_transaction():
 
 
 @app.route("/transactions/delete/<int:transaction_id>", methods=["POST"])
+
+# ============================================================
+# 64. TRANSACTIONS — DELETE MANUAL TRANSACTION
+# ============================================================
 def delete_manual_transaction(transaction_id):
     if "user_id" not in session:
         return redirect(url_for("login"))
