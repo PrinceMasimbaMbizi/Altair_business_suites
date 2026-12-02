@@ -36412,6 +36412,28 @@
                 min-height: 140px !important;
             }
         }
+
+
+        /* NOTIFICATION COUNT BADGE */
+
+        .notification-badge {
+            background: #ef4444;
+            color: white;
+            font-size: 10px;
+            font-weight: 700;
+            min-width: 19px;
+            height: 19px;
+            padding: 0 5px;
+            border-radius: 50px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-left: auto;
+        }
+
+        .notification-badge:empty {
+            display: none;
+        }
     </style>
 
 </head>
@@ -36522,11 +36544,20 @@
                 request.endpoint=='documents_reports' %}aria-current="page" {% endif %} title="Documents & Reports">
                 <span class="nav-icon">📄</span><span>Documents &amp; Reports</span>
             </a>
+
             <a href="{{ url_for('notifications') }}"
                 class="nav-item {% if request.endpoint == 'notifications' %}active{% endif %}" {% if
                 request.endpoint=='notifications' %}aria-current="page" {% endif %} title="Notifications">
-                <span class="nav-icon">🔔</span><span>Notifications</span>
+
+                <span class="nav-icon">🔔</span>
+                <span>Notifications</span>
+
+                <span class="notification-badge" id="notificationCount">
+                    {{ unread_notification_count|default(0) }}
+                </span>
+
             </a>
+
             <a href="{{ url_for('integrations') }}"
                 class="nav-item {% if request.endpoint == 'integrations' %}active{% endif %}" {% if
                 request.endpoint=='integrations' %}aria-current="page" {% endif %} title="Integrations">
