@@ -12832,15 +12832,6 @@ def save_google_lead():
         }), 500
     
 
-
-
-
-
-
-
-
-
-
 @app.route("/business-analytics", methods=["GET"])
 
 # ============================================================
