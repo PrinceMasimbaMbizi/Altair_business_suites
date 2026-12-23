@@ -36458,9 +36458,9 @@
         <div class="data-loader-progress" role="progressbar" aria-label="Workspace loading progress" aria-valuemin="1"
             aria-valuemax="100" aria-valuenow="1" id="dataLoaderBar"><span id="dataLoaderFill"></span></div>
     </div>{% endif %}<div
-        class="app {% if active_view in ['login', 'register'] %}auth-app{% endif %} {% if active_view in ['invoice_view', 'quotation_view'] %}document-app{% endif %}"
+        class="app {% if active_view in ['login', 'register', 'company_setup'] %}auth-app{% endif %} {% if active_view in ['invoice_view', 'quotation_view'] %}document-app{% endif %}"
         id="altairApp">
-        {% if active_view not in ['login', 'register', 'invoice_view', 'quotation_view'] %}<aside class="sidebar"
+        {% if active_view not in ['login', 'register', 'company_setup', 'invoice_view', 'quotation_view'] %}<aside class="sidebar"
             id="appSidebar" aria-label="Main navigation">
             <div class="company-brand">
                 {% if company and company.logo %}
@@ -36605,7 +36605,7 @@
                 <span class="nav-icon">🚪</span><span>Logout</span>
             </a>
         </aside>{% endif %}
-        <main class="main {% if active_view in ['login', 'register'] %}auth-main{% endif %}" id="mainContent">
+        <main class="main {% if active_view in ['login', 'register', 'company_setup'] %}auth-main{% endif %}" id="mainContent">
             <!-- ==================== DASHBOARD SECTION ==================== -->
             {% if active_view == 'dashboard' %}<section class="unified-view dashboard-unified-view" id="view-dashboard">
 
