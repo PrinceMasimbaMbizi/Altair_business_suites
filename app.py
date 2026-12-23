@@ -738,17 +738,11 @@ def register():
 
         db.commit()
 
-        new_user_id = cursor.lastrowid
-        session.clear()
-        session.permanent = True
-        session["show_workspace_loader"] = True
-        session["user_id"] = new_user_id
-        session["user_name"] = name
-        session["user_email"] = email
-
-        app.logger.info("New user account created and signed in.")
-        flash("Account created. First, set up your company.", "success")
-        return redirect(url_for("company_setup"))
+        # Registration creates the account but does not sign the user in.
+        # The user must authenticate through the login page before company setup.
+        app.logger.info("New user account created. Login is required.")
+        flash("Account created successfully. Please log in to continue.", "success")
+        return redirect(url_for("login"))
 
     except Exception as e:
 
