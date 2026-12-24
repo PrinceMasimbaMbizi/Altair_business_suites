@@ -1,7 +1,5 @@
 
-# ============================================================
 # 1. IMPORTS AND REQUIRED LIBRARIES
-# ============================================================
 import types
 
 from flask import (Flask,render_template as _flask_render_template,request,redirect,url_for,flash as _flask_flash,session,send_from_directory,abort,jsonify)
@@ -16,6 +14,9 @@ import re
 
 
 import requests
+import secrets
+from urllib.parse import urlencode
+from cryptography.fernet import Fernet
 
 
 import cloudinary
@@ -35,8 +36,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 
-META_ACCESS_TOKEN = os.environ.get("META_ACCESS_TOKEN", "").strip()
-META_GRAPH_API_VERSION = os.environ.get("META_GRAPH_API_VERSION", "v23.0").strip() or "v23.0"
+META_GRAPH_API_VERSION = (os.environ.get("META_GRAPH_API_VERSION", "v27.0").strip() or "v27.0")
 
 
 cloudinary.config(
@@ -56,9 +56,9 @@ cloudinary.config(
 
 
 
-# ============================================================
+
 # 3. FLASK APP, SESSION AND TEMPLATE CONFIGURATION
-# ============================================================
+
 app = Flask(__name__)
 
 
@@ -356,9 +356,9 @@ app.jinja_env.filters["money"] = format_money
 
 
 
-# ============================================================
+
 # 6. DATABASE CONNECTION AND CURRENT USER / COMPANY HELPERS
-# ============================================================
+
 def get_db_connection():
     """Open a MySQL connection using Render environment variables."""
     required = ("DB_HOST", "DB_USER", "DB_PASSWORD", "DB_NAME")
@@ -483,9 +483,9 @@ def get_current_company_id():
 
 
 
-# ============================================================
+
 # 7. COMPANY LOGO ROUTE
-# ============================================================
+
 @app.route("/company-logo")
 def company_logo():
 
@@ -586,9 +586,9 @@ def company_logo():
     methods=["GET", "POST"]
 )
 
-# ============================================================
+
 # 8. USER REGISTRATION
-# ============================================================
+
 def register():
 
     
@@ -810,9 +810,9 @@ def register():
     methods=["GET", "POST"]
 )
 
-# ============================================================
+
 # 9. USER LOGIN
-# ============================================================
+
 def login():
 
     
@@ -989,9 +989,9 @@ def login():
 
 @app.route("/logout")
 
-# ============================================================
+
 # 10. USER LOGOUT
-# ============================================================
+
 def logout():
 
     session.clear()
@@ -1015,9 +1015,9 @@ def logout():
 
 @app.route("/company-setup", methods=["GET", "POST"])
 
-# ============================================================
+
 # 11. COMPANY PROFILE SETUP
-# ============================================================
+
 def company_setup():
 
     if "user_id" not in session:
@@ -1440,9 +1440,9 @@ def company_setup():
 
 
 
-# ============================================================
+
 # 12. REVENUE FORECASTING CALCULATION
-# ============================================================
+
 def predict_next_month_revenue(monthly_revenue):
 
     """
@@ -1758,9 +1758,9 @@ print("Recognised intents:", len(set(OTIS_INTENTS)))
 
 
 
-# ============================================================
+
 # 13. OTIS AI — LOAD BUSINESS DATA AND ANALYSE PERFORMANCE
-# ============================================================
+
 def get_business_ai_data(user_id):
 
     db = None
@@ -3187,9 +3187,9 @@ OTIS_APP_KNOWLEDGE = {
 }
 
 
-# ============================================================
+
 # 15. OTIS AI — KNOWLEDGE FILES AND DATABASE RECORD SEARCH
-# ============================================================
+
 def _otis_norm(value):
     value = str(value or "").lower()
     return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9@._+\-\s]", " ", value)).strip()
@@ -3340,9 +3340,9 @@ def _otis_search_records(user_id, message):
 
 @app.route("/api/ai/chat", methods=["POST"])
 
-# ============================================================
+
 # 16. OTIS AI CHAT API
-# ============================================================
+
 def altair_ai_chat():
     if "user_id" not in session:
         return jsonify({"success": False, "message": "Please login first."}), 401
@@ -3438,9 +3438,9 @@ def altair_ai_chat():
 
 @app.route("/api/ai/business-insights", methods=["GET"])
 
-# ============================================================
+
 # 17. OTIS AI BUSINESS INSIGHTS API
-# ============================================================
+
 def api_business_insights():
 
     if "user_id" not in session:
@@ -3965,9 +3965,9 @@ def api_business_insights():
 
 @app.route("/help-support", methods=["GET", "POST"])
 
-# ============================================================
+
 # 18. HELP AND SUPPORT
-# ============================================================
+
 def help_support():
     """Help centre and user-owned support tickets."""
     if "user_id" not in session:
@@ -4104,9 +4104,9 @@ def help_support():
 
 @app.route("/")
 
-# ============================================================
+
 # 19. MAIN DASHBOARD
-# ============================================================
+
 def dashboard():
 
     if "user_id" not in session:
@@ -4173,11 +4173,8 @@ def dashboard():
         )
     )
 
-
-
-# ============================================================
 # 20. EMPLOYEES, DOCUMENTS, NOTIFICATIONS AND INTEGRATIONS HELPERS
-# ============================================================
+
 def ensure_business_management_tables(cursor):
     return
 
@@ -4211,6 +4208,582 @@ def get_company_context_or_redirect():
     return company, None
 
 
+
+# FACEBOOK ANALYTICS - CONNECTION AND DATABASE
+
+
+def facebook_token_cipher():
+    encryption_key = os.environ.get("META_TOKEN_ENCRYPTION_KEY", "").strip()
+
+    if not encryption_key:
+        raise RuntimeError("META_TOKEN_ENCRYPTION_KEY is missing.")
+
+    return Fernet(encryption_key.encode())
+
+
+def ensure_facebook_tables(cur):
+
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS abs_facebook_pages (
+            id BIGINT NOT NULL AUTO_INCREMENT,
+            user_id BIGINT NOT NULL,
+            company_id BIGINT NOT NULL,
+
+            page_id VARCHAR(100) NOT NULL,
+            page_name VARCHAR(255) NOT NULL,
+            page_url TEXT,
+
+            page_access_token MEDIUMTEXT,
+            connection_status VARCHAR(40) DEFAULT 'connected',
+
+            is_selected TINYINT(1) DEFAULT 0,
+
+            last_synced_at DATETIME NULL,
+
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                ON UPDATE CURRENT_TIMESTAMP,
+
+            PRIMARY KEY (id),
+
+            UNIQUE KEY uq_facebook_company_page (
+                company_id,
+                page_id
+            ),
+
+            INDEX idx_facebook_company (
+                user_id,
+                company_id
+            )
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    """)
+
+
+def facebook_redirect_uri():
+
+    configured_uri = os.environ.get(
+        "META_REDIRECT_URI", ""
+    ).strip()
+
+    if configured_uri:
+        return configured_uri
+
+    return url_for(
+        "facebook_oauth_callback",
+        _external=True
+    )
+
+
+def facebook_graph_request(endpoint, access_token, params=None):
+
+    api_version = META_GRAPH_API_VERSION
+
+    request_params = dict(params or {})
+    request_params["access_token"] = access_token
+
+    response = requests.get(
+        f"https://graph.facebook.com/{api_version}/{endpoint}",
+        params=request_params,
+        timeout=30
+    )
+
+    try:
+        payload = response.json()
+    except ValueError:
+        raise RuntimeError("Facebook returned an unreadable response.")
+
+    if response.status_code >= 400 or payload.get("error"):
+
+        error = payload.get("error", {})
+
+        raise RuntimeError(
+            error.get("message", "Facebook API request failed.")
+        )
+
+    return payload
+
+
+
+# FACEBOOK OAUTH - START CONNECTION
+
+
+@app.route("/facebook-analytics/connect")
+def facebook_oauth_start():
+
+    company, response = get_company_context_or_redirect()
+
+    if response:
+        return response
+
+    app_id = os.environ.get("META_APP_ID", "").strip()
+
+    if not app_id:
+        _flask_flash(
+            "Facebook App ID is not configured.",
+            "error"
+        )
+
+        return redirect(url_for("facebook_analytics"))
+
+    state = secrets.token_urlsafe(32)
+
+    session["facebook_oauth_state"] = state
+    session["facebook_oauth_company"] = company["id"]
+
+    redirect_uri = facebook_redirect_uri()
+
+    parameters = {
+        "client_id": app_id,
+        "redirect_uri": redirect_uri,
+        "state": state,
+        "response_type": "code",
+        "scope": ",".join([
+            "pages_show_list",
+            "pages_read_engagement",
+            "read_insights"
+        ])
+    }
+
+    login_url = (
+        f"https://www.facebook.com/"
+        f"{META_GRAPH_API_VERSION}/dialog/oauth?"
+        f"{urlencode(parameters)}"
+    )
+
+    return redirect(login_url)
+
+
+
+# FACEBOOK OAUTH - CALLBACK
+
+
+@app.route("/facebook-analytics/callback")
+def facebook_oauth_callback():
+
+    company, response = get_company_context_or_redirect()
+
+    if response:
+        return response
+
+    returned_state = request.args.get("state", "")
+    saved_state = session.pop("facebook_oauth_state", "")
+
+    saved_company = session.pop("facebook_oauth_company", None)
+
+    if (
+        not saved_state
+        or not returned_state
+        or not secrets.compare_digest(saved_state, returned_state)
+        or str(saved_company) != str(company["id"])
+    ):
+
+        abort(403)
+
+    if request.args.get("error"):
+
+        _flask_flash(
+            "Facebook connection was cancelled or denied.",
+            "error"
+        )
+
+        return redirect(url_for("facebook_analytics"))
+
+    authorization_code = request.args.get("code", "")
+
+    if not authorization_code:
+
+        _flask_flash(
+            "Facebook did not return an authorization code.",
+            "error"
+        )
+
+        return redirect(url_for("facebook_analytics"))
+
+    app_id = os.environ.get("META_APP_ID", "").strip()
+    app_secret = os.environ.get("META_APP_SECRET", "").strip()
+
+    if not app_id or not app_secret:
+
+        _flask_flash(
+            "Meta App credentials are missing.",
+            "error"
+        )
+
+        return redirect(url_for("facebook_analytics"))
+
+    redirect_uri = facebook_redirect_uri()
+
+    try:
+
+        # Exchange authorization code for a user token.
+
+        token_response = requests.get(
+            f"https://graph.facebook.com/"
+            f"{META_GRAPH_API_VERSION}/oauth/access_token",
+
+            params={
+                "client_id": app_id,
+                "client_secret": app_secret,
+                "redirect_uri": redirect_uri,
+                "code": authorization_code
+            },
+
+            timeout=30
+        )
+
+        token_data = token_response.json()
+
+        if token_response.status_code >= 400 or "access_token" not in token_data:
+
+            raise RuntimeError("Facebook authorization failed.")
+
+        short_token = token_data["access_token"]
+
+        # Exchange for a long-lived user token.
+
+        long_response = requests.get(
+            f"https://graph.facebook.com/"
+            f"{META_GRAPH_API_VERSION}/oauth/access_token",
+
+            params={
+                "grant_type": "fb_exchange_token",
+                "client_id": app_id,
+                "client_secret": app_secret,
+                "fb_exchange_token": short_token
+            },
+
+            timeout=30
+        )
+
+        long_data = long_response.json()
+
+        if long_response.status_code >= 400 or "access_token" not in long_data:
+
+            raise RuntimeError(
+                "Could not exchange the Facebook token."
+            )
+
+        user_token = long_data["access_token"]
+
+        # Retrieve Pages the user can manage.
+
+        pages_data = facebook_graph_request(
+            "me/accounts",
+            user_token,
+            {
+                "fields": "id,name,access_token,tasks,link",
+                "limit": 100
+            }
+        )
+
+        available_pages = pages_data.get("data", [])
+
+        db = get_db_connection()
+        cur = db.cursor(dictionary=True)
+
+        try:
+
+            ensure_facebook_tables(cur)
+
+            cipher = facebook_token_cipher()
+
+            saved_count = 0
+
+            for page in available_pages:
+
+                page_id = str(page.get("id", "")).strip()
+                page_name = str(page.get("name", "")).strip()
+                page_token = page.get("access_token")
+
+                tasks = page.get("tasks", [])
+
+                if (
+                    not page_id
+                    or not page_name
+                    or not page_token
+                    or "ANALYZE" not in tasks
+                ):
+                    continue
+
+                encrypted_token = cipher.encrypt(
+                    page_token.encode()
+                ).decode()
+
+                page_url = page.get("link") or (
+                    f"https://www.facebook.com/{page_id}"
+                )
+
+                cur.execute("""
+                    INSERT INTO abs_facebook_pages (
+                        user_id,
+                        company_id,
+                        page_id,
+                        page_name,
+                        page_url,
+                        page_access_token,
+                        connection_status
+                    )
+                    VALUES (%s, %s, %s, %s, %s, %s, 'connected')
+
+                    ON DUPLICATE KEY UPDATE
+
+                        user_id = VALUES(user_id),
+                        page_name = VALUES(page_name),
+                        page_url = VALUES(page_url),
+                        page_access_token = VALUES(page_access_token),
+                        connection_status = 'connected'
+
+                """, (
+                    session["user_id"],
+                    company["id"],
+                    page_id,
+                    page_name,
+                    page_url,
+                    encrypted_token
+                ))
+
+                saved_count += 1
+
+            db.commit()
+
+        finally:
+
+            cur.close()
+            db.close()
+
+        if saved_count:
+
+            _flask_flash(
+                f"{saved_count} Facebook Page(s) connected successfully.",
+                "success"
+            )
+
+        else:
+
+            _flask_flash(
+                "No Pages with the required ANALYZE permission were found.",
+                "warning"
+            )
+
+    except Exception as exc:
+
+        print(
+            "FACEBOOK CONNECTION ERROR:",
+            type(exc).__name__,
+            str(exc)
+        )
+
+        _flask_flash(
+            "Facebook connection failed. Check your Meta permissions and configuration.",
+            "error"
+        )
+
+    return redirect(url_for("facebook_analytics"))
+
+
+
+# FACEBOOK ANALYTICS - SELECT PAGE
+
+
+@app.route("/facebook-analytics/select-page", methods=["POST"])
+def facebook_page_select():
+
+    company, response = get_company_context_or_redirect()
+
+    if response:
+        return response
+
+    try:
+        page_connection_id = int(
+            request.form.get("page_connection_id", "0")
+        )
+    except (TypeError, ValueError):
+        page_connection_id = 0
+
+    db = get_db_connection()
+    cur = db.cursor(dictionary=True)
+
+    try:
+
+        ensure_facebook_tables(cur)
+
+        cur.execute("""
+            SELECT id
+            FROM abs_facebook_pages
+            WHERE id=%s
+              AND user_id=%s
+              AND company_id=%s
+              AND connection_status='connected'
+            LIMIT 1
+        """, (
+            page_connection_id,
+            session["user_id"],
+            company["id"]
+        ))
+
+        page = cur.fetchone()
+
+        if not page:
+
+            _flask_flash(
+                "Please select a valid connected Facebook Page.",
+                "error"
+            )
+
+            return redirect(url_for("facebook_analytics"))
+
+        cur.execute("""
+            UPDATE abs_facebook_pages
+            SET is_selected = CASE
+                WHEN id=%s THEN 1
+                ELSE 0
+            END
+            WHERE user_id=%s
+              AND company_id=%s
+        """, (
+            page_connection_id,
+            session["user_id"],
+            company["id"]
+        ))
+
+        db.commit()
+
+        _flask_flash(
+            "Facebook Page selected successfully.",
+            "success"
+        )
+
+    finally:
+
+        cur.close()
+        db.close()
+
+    return redirect(url_for("facebook_analytics"))
+
+
+
+# FACEBOOK ANALYTICS - DISCONNECT PAGE
+
+
+@app.route("/facebook-analytics/disconnect", methods=["POST"])
+def facebook_page_disconnect():
+
+    company, response = get_company_context_or_redirect()
+
+    if response:
+        return response
+
+    try:
+        page_connection_id = int(
+            request.form.get("page_connection_id", "0")
+        )
+    except (TypeError, ValueError):
+        page_connection_id = 0
+
+    db = get_db_connection()
+    cur = db.cursor(dictionary=True)
+
+    try:
+
+        ensure_facebook_tables(cur)
+
+        cur.execute("""
+            UPDATE abs_facebook_pages
+            SET
+                page_access_token=NULL,
+                connection_status='disconnected',
+                is_selected=0
+            WHERE id=%s
+              AND user_id=%s
+              AND company_id=%s
+        """, (
+            page_connection_id,
+            session["user_id"],
+            company["id"]
+        ))
+
+        db.commit()
+
+        _flask_flash(
+            "Facebook Page disconnected. Its saved connection record was retained.",
+            "success"
+        )
+
+    finally:
+
+        cur.close()
+        db.close()
+
+    return redirect(url_for("facebook_analytics"))
+
+
+
+# FACEBOOK ANALYTICS - MAIN PAGE
+@app.route("/facebook-analytics")
+def facebook_analytics():
+
+    company, response = get_company_context_or_redirect()
+
+    if response:
+        return response
+
+    db = get_db_connection()
+    cur = db.cursor(dictionary=True)
+
+    try:
+
+        ensure_facebook_tables(cur)
+
+        cur.execute("""
+            SELECT
+                id,
+                page_id,
+                page_name,
+                page_url,
+                connection_status,
+                is_selected,
+                last_synced_at,
+                created_at
+
+            FROM abs_facebook_pages
+
+            WHERE user_id=%s
+              AND company_id=%s
+
+            ORDER BY is_selected DESC, page_name ASC
+        """, (
+            session["user_id"],
+            company["id"]
+        ))
+
+        facebook_pages = cur.fetchall()
+
+        selected_page = next(
+            (page for page in facebook_pages if page["is_selected"]),
+            None
+        )
+
+        return _flask_render_template(
+            "index.html",
+
+            active_view="facebook_analytics",
+
+            company=company,
+
+            facebook_pages=facebook_pages,
+
+            selected_facebook_page=selected_page,
+
+            user_name=session.get("user_name"),
+            user_email=session.get("user_email")
+        )
+
+    finally:
+
+        cur.close()
+        db.close()    
+
+
 def _management_page(view_name, **context):
     company, response = get_company_context_or_redirect()
 
@@ -4227,9 +4800,9 @@ def _management_page(view_name, **context):
 #adding of employees and tasks to the employees team page
 @app.route("/employees-team", methods=["GET", "POST"])
 
-# ============================================================
+
 # 21. EMPLOYEES AND TEAM MANAGEMENT
-# ============================================================
+
 def employees_team():
     company, response = get_company_context_or_redirect()
 
@@ -4560,9 +5133,9 @@ def employees_team():
 
 @app.route("/documents-reports", methods=["GET", "POST"])
 
-# ============================================================
+
 # 22. DOCUMENTS AND REPORTS
-# ============================================================
+
 def documents_reports():
     company, response = get_company_context_or_redirect()
     if response:
@@ -4601,9 +5174,9 @@ def documents_reports():
 
 @app.route("/notifications", methods=["GET", "POST"])
 
-# ============================================================
+
 # 23. NOTIFICATIONS
-# ============================================================
+
 def notifications():
     company, response = get_company_context_or_redirect()
     if response:
@@ -4713,9 +5286,9 @@ def notifications():
 
 @app.route("/integrations", methods=["GET", "POST"])
 
-# ============================================================
+
 # 24. INTEGRATIONS
-# ============================================================
+
 def integrations():
     company, response = get_company_context_or_redirect()
     if response:
@@ -4921,9 +5494,9 @@ def coming_soon(feature):
 
 @app.route("/forecasting", methods=["GET", "POST"])
 
-# ============================================================
+
 # 25. FORECASTING PAGE
-# ============================================================
+
 def forecasting():
     """Build a transparent planning forecast from this company's recorded invoices and expenses."""
     if "user_id" not in session:
@@ -5106,9 +5679,9 @@ def forecasting():
 
 @app.route("/customers", endpoint="customers")
 
-# ============================================================
+
 # 26. CUSTOMER MANAGEMENT — CUSTOMER LIST AND COMPATIBILITY ROUTE
-# ============================================================
+
 def customers_compatibility():
     return redirect(url_for("customer"))
 
@@ -5123,9 +5696,9 @@ def customers_compatibility():
 
 @app.route("/customer")
 
-# ============================================================
+
 # 27. CUSTOMER MANAGEMENT — CUSTOMER LIST
-# ============================================================
+
 def customer():
 
     if "user_id" not in session:
@@ -5282,9 +5855,9 @@ def customer():
     methods=["POST"]
 )
 
-# ============================================================
+
 # 28. CUSTOMER MANAGEMENT — ADD CUSTOMER
-# ============================================================
+
 def add_customer():
 
     if "user_id" not in session:
@@ -5449,9 +6022,9 @@ def add_customer():
 
 @app.route("/customer/<int:customer_id>/history")
 
-# ============================================================
+
 # 29. CUSTOMER MANAGEMENT — CUSTOMER HISTORY
-# ============================================================
+
 def customer_history(customer_id):
 
     
@@ -5660,9 +6233,9 @@ def customer_history(customer_id):
     methods=["POST"]
 )
 
-# ============================================================
+
 # 30. CUSTOMER MANAGEMENT — EDIT CUSTOMER
-# ============================================================
+
 def edit_customer(customer_id):
 
     if "user_id" not in session:
@@ -5799,9 +6372,9 @@ def edit_customer(customer_id):
     methods=["POST"]
 )
 
-# ============================================================
+
 # 31. CUSTOMER MANAGEMENT — DELETE CUSTOMER
-# ============================================================
+
 def delete_customer(customer_id):
 
     if "user_id" not in session:
@@ -5885,9 +6458,9 @@ def delete_customer(customer_id):
 
 @app.route("/invoice")
 
-# ============================================================
+
 # 32. INVOICE PART — INVOICE LIST AND SUMMARY
-# ============================================================
+
 def invoice():
 
     
@@ -6142,9 +6715,9 @@ def invoice():
     methods=["POST"]
 )
 
-# ============================================================
+
 # 33. INVOICE PART — CREATE / SAVE INVOICE
-# ============================================================
+
 def create_invoice():
 
     
@@ -6444,9 +7017,9 @@ def create_invoice():
 
 @app.route("/quotations/create", methods=["POST"])
 
-# ============================================================
+
 # 34. QUOTATION PART — CREATE QUOTATION
-# ============================================================
+
 def create_quotation():
     """Create a quotation for the authenticated user's own account."""
     if "user_id" not in session:
@@ -6616,9 +7189,9 @@ def create_quotation():
 
 
 
-# ============================================================
+
 # 35. QUOTATION PART — SHARING, PUBLIC VIEW AND DOWNLOAD
-# ============================================================
+
 def quotation_share_token(quotation_id):
     serializer = URLSafeSerializer(app.secret_key, salt="altair-public-quotation-v1")
     return serializer.dumps({"quotation_id": int(quotation_id)})
@@ -6686,9 +7259,9 @@ def download_quotation(quotation_id):
 
 @app.route("/quotations/<int:quotation_id>", methods=["GET"])
 
-# ============================================================
+
 # 36. QUOTATION PART — VIEW AND UPDATE QUOTATION
-# ============================================================
+
 def view_quotation(quotation_id):
     """Display one quotation belonging to the currently authenticated user."""
     if "user_id" not in session:
@@ -6795,9 +7368,9 @@ def update_quotation_status(quotation_id):
     methods=["GET"]
 )
 
-# ============================================================
+
 # 37. INVOICE PART — VIEW INVOICE DETAILS
-# ============================================================
+
 def view_invoice(invoice_id):
 
     
@@ -6900,9 +7473,9 @@ def view_invoice(invoice_id):
 
 @app.route("/invoice/<int:invoice_id>/download", methods=["GET"])
 
-# ============================================================
+
 # 38. INVOICE PART — DOWNLOAD INVOICE
-# ============================================================
+
 def download_invoice(invoice_id):
     if "user_id" not in session:
         return redirect(url_for("login"))
@@ -6936,9 +7509,9 @@ def download_invoice(invoice_id):
     methods=["POST"]
 )
 
-# ============================================================
+
 # 39. INVOICE PART — MARK INVOICE AS PAID
-# ============================================================
+
 def mark_invoice_paid(invoice_id):
 
     
@@ -7030,9 +7603,9 @@ def mark_invoice_paid(invoice_id):
     methods=["POST"]
 )
 
-# ============================================================
+
 # 40. INVOICE PART — DELETE INVOICE
-# ============================================================
+
 def delete_invoice(invoice_id):
 
     
@@ -7125,9 +7698,9 @@ def delete_invoice(invoice_id):
     methods=["POST"]
 )
 
-# ============================================================
+
 # 41. INVOICE PART — SEND PAYMENT REMINDER
-# ============================================================
+
 def remind_invoice(invoice_id):
 
     if "user_id" not in session:
@@ -7208,9 +7781,9 @@ def remind_invoice(invoice_id):
     methods=["POST"]
 )
 
-# ============================================================
+
 # 42. MONEY OUT PART — ADD / DELETE EXPENSES
-# ============================================================
+
 def add_expense():
 
     if "user_id" not in session:
@@ -7444,9 +8017,9 @@ def delete_expense(expense_id):
     methods=["POST"]
 )
 
-# ============================================================
+
 # 43. MONEY OUT PART — ADD / DELETE INVESTMENTS
-# ============================================================
+
 def add_investment():
 
     if "user_id" not in session:
@@ -7687,9 +8260,9 @@ def delete_investment(investment_id):
     methods=["POST"]
 )
 
-# ============================================================
+
 # 44. MONEY OUT PART — RECURRING PAYMENTS
-# ============================================================
+
 def add_recurring_payment():
 
     if "user_id" not in session:
@@ -7954,9 +8527,9 @@ def delete_recurring_payment(payment_id):
 
 
 
-# ============================================================
+
 # 45. RECURRING PAYMENT DATE AND PROCESSING HELPERS
-# ============================================================
+
 def convert_to_date(value):
 
     """
@@ -8364,9 +8937,9 @@ def process_recurring_payments(
 
 
 
-# ============================================================
+
 # 46. LOAN MANAGEMENT — DATABASE TABLES AND CALCULATIONS
-# ============================================================
+
 def ensure_loan_tables(cursor):
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS business_loans (
@@ -8567,9 +9140,9 @@ def _calculate_loan_totals(principal, rate, interest_type, months, frequency):
 
 @app.route("/items")
 
-# ============================================================
+
 # 47. ITEMS / INVENTORY PAGE — PRODUCTS AND SERVICES
-# ============================================================
+
 def items():
 
     
@@ -9310,9 +9883,9 @@ def items():
 
 @app.route("/business-loans/add", methods=["POST"])
 
-# ============================================================
+
 # 48. LOAN MANAGEMENT — ADD AND DISBURSE BUSINESS LOANS
-# ============================================================
+
 def add_business_loan():
     if "user_id" not in session:
         return redirect(url_for("login"))
@@ -9490,9 +10063,9 @@ def disburse_business_loan(loan_id):
 
 @app.route("/business-loans/repayments/add", methods=["POST"])
 
-# ============================================================
+
 # 49. LOAN MANAGEMENT — RECORD REPAYMENTS AND PAYMENT STATUS
-# ============================================================
+
 def add_business_loan_repayment():
     if "user_id" not in session:
         return redirect(url_for("login"))
@@ -9665,9 +10238,9 @@ def update_business_loan_payment_status(loan_id):
     methods=["POST"]
 )
 
-# ============================================================
+
 # 50. ITEMS / INVENTORY — ADD ITEM
-# ============================================================
+
 def add_item():
 
     if "user_id" not in session:
@@ -9880,9 +10453,9 @@ def add_item():
     methods=["POST"]
 )
 
-# ============================================================
+
 # 51. ITEMS / INVENTORY — EDIT ITEM
-# ============================================================
+
 def edit_item(item_id):
 
     if "user_id" not in session:
@@ -10087,9 +10660,9 @@ def edit_item(item_id):
     methods=["POST"]
 )
 
-# ============================================================
+
 # 52. ITEMS / INVENTORY — DELETE ITEM
-# ============================================================
+
 def delete_item(item_id):
 
     if "user_id" not in session:
@@ -10178,9 +10751,9 @@ def delete_item(item_id):
     methods=["GET", "POST"]
 )
 
-# ============================================================
+
 # 53. SETTINGS AND COMPANY PREFERENCES
-# ============================================================
+
 def settings():
 
     if "user_id" not in session:
@@ -10737,9 +11310,9 @@ def settings():
 
 @app.route("/ai-leads")
 
-# ============================================================
+
 # 54. AI LEAD FINDER — LEAD DASHBOARD
-# ============================================================
+
 def ai_leads():
 
     if "user_id" not in session:
@@ -10895,9 +11468,9 @@ def ai_leads():
     methods=["POST"]
 )
 
-# ============================================================
+
 # 55. AI LEAD FINDER — ADD / UPDATE / DELETE LEADS
-# ============================================================
+
 def add_ai_lead():
 
     if "user_id" not in session:
@@ -11418,9 +11991,9 @@ def delete_ai_lead(lead_id):
     methods=["POST"]
 )
 
-# ============================================================
+
 # 56. AI LEAD FINDER — SEARCH FOR POTENTIAL CUSTOMERS
-# ============================================================
+
 def search_ai_leads():
 
     
@@ -12206,9 +12779,9 @@ def search_ai_leads():
 
 
 
-# ============================================================
+
 # 57. AI LEAD FINDER — COMPANY AND LEAD DATABASE HELPERS
-# ============================================================
+
 def get_company_for_user(
     user_id
 ):
@@ -12653,9 +13226,9 @@ def qualify_lead_with_ai(lead, service, target_industry, target_location, busine
 
 @app.route("/save-google-lead", methods=["POST"])
 
-# ============================================================
+
 # 59. AI LEAD FINDER — SAVE GOOGLE BUSINESS LEAD
-# ============================================================
+
 def save_google_lead():
 
     if "user_id" not in session:
@@ -12828,9 +13401,9 @@ def save_google_lead():
 
 @app.route("/business-analytics", methods=["GET"])
 
-# ============================================================
+
 # 60. BUSINESS ANALYTICS
-# ============================================================
+
 def business_analytics():
     """Display analytics based on the logged-in user's own business records."""
     if "user_id" not in session:
@@ -13073,9 +13646,9 @@ def business_analytics():
 
 
 
-# ============================================================
+
 # 61. MANUAL TRANSACTIONS — DATABASE TABLE
-# ============================================================
+
 def ensure_manual_transactions_table(cursor):
     """Create the manual ledger table if it does not already exist."""
     cursor.execute("""
@@ -13105,9 +13678,9 @@ def ensure_manual_transactions_table(cursor):
 
 @app.route("/transactions", methods=["GET"])
 
-# ============================================================
+
 # 62. TRANSACTIONS — VIEW TRANSACTION HISTORY
-# ============================================================
+
 def transactions():
     if "user_id" not in session:
         return redirect(url_for("login"))
@@ -13253,9 +13826,9 @@ def transactions():
 
 @app.route("/transactions/add", methods=["POST"])
 
-# ============================================================
+
 # 63. TRANSACTIONS — ADD MANUAL TRANSACTION
-# ============================================================
+
 def add_manual_transaction():
     if "user_id" not in session:
         return redirect(url_for("login"))
@@ -13321,9 +13894,9 @@ def add_manual_transaction():
 
 @app.route("/transactions/delete/<int:transaction_id>", methods=["POST"])
 
-# ============================================================
+
 # 64. TRANSACTIONS — DELETE MANUAL TRANSACTION
-# ============================================================
+
 def delete_manual_transaction(transaction_id):
     if "user_id" not in session:
         return redirect(url_for("login"))
