@@ -3970,6 +3970,15 @@ def facebook_token_cipher():
     return Fernet(encryption_key.encode())
 
 
+
+
+
+
+
+
+
+
+
 def ensure_facebook_tables(cur):
 
     cur.execute("""
@@ -3978,9 +3987,19 @@ def ensure_facebook_tables(cur):
             user_id BIGINT NOT NULL,
             company_id BIGINT NOT NULL,
 
-            page_id VARCHAR(100) NOT NULL,
+           page_id VARCHAR(100) NOT NULL,
             page_name VARCHAR(255) NOT NULL,
             page_url TEXT,
+
+            page_category VARCHAR(255),
+            page_username VARCHAR(255),
+            page_about TEXT,
+            page_website TEXT,
+            page_followers_count BIGINT DEFAULT 0,
+            page_fan_count BIGINT DEFAULT 0,
+            page_picture_url TEXT,
+            page_cover_url TEXT,
+            page_verification_status VARCHAR(100),
 
             page_access_token MEDIUMTEXT,
             connection_status VARCHAR(40) DEFAULT 'connected',
@@ -4216,14 +4235,17 @@ def facebook_oauth_callback():
 
         # Retrieve Pages the user can manage.
 
-        pages_data = facebook_graph_request(
-            "me/accounts",
-            user_token,
-            {
-                "fields": "id,name,access_token,tasks,link",
-                "limit": 100
-            }
-        )
+        pages_data = facebook_graph_request("me/accounts",user_token,
+        {
+        "fields": (
+            "id,name,access_token,tasks,link,"
+            "category,username,about,website,"
+            "followers_count,fan_count,"
+            "picture{url},cover,verification_status"
+        ),
+        "limit": 100
+        }
+    )
 
         available_pages = pages_data.get("data", [])
 
@@ -4262,7 +4284,33 @@ def facebook_oauth_callback():
                     f"https://www.facebook.com/{page_id}"
                 )
 
-                cur.execute("""
+                                # Retrieve additional Facebook Page information
+                try:
+                    page_details = facebook_graph_request(
+                        page_id,
+                        page_token,
+                        {
+                            "fields": (
+                                "category,username,about,website,"
+                                "followers_count,fan_count,"
+                                "picture{url},cover,verification_status"
+                            )
+                        }
+                    )
+                except Exception as page_error:
+                    print(
+                        "FACEBOOK PAGE DETAILS ERROR:",
+                        str(page_error)
+                    )
+                    page_details = {}
+
+                picture_data = page_details.get("picture", {})
+                picture_data = picture_data.get("data", {})
+
+                cover_data = page_details.get("cover", {})
+
+
+                                cur.execute("""
                     INSERT INTO abs_facebook_pages (
                         user_id,
                         company_id,
@@ -4270,26 +4318,54 @@ def facebook_oauth_callback():
                         page_name,
                         page_url,
                         page_access_token,
-                        connection_status
+                        connection_status,
+                        page_category,
+                        page_username,
+                        page_about,
+                        page_website,
+                        page_followers_count,
+                        page_fan_count,
+                        page_picture_url,
+                        page_cover_url,
+                        page_verification_status
                     )
-                    VALUES (%s, %s, %s, %s, %s, %s, 'connected')
-
+                    VALUES (
+                        %s, %s, %s, %s, %s, %s, 'connected',
+                        %s, %s, %s, %s, %s, %s, %s, %s, %s
+                    )
                     ON DUPLICATE KEY UPDATE
-
                         user_id = VALUES(user_id),
                         page_name = VALUES(page_name),
                         page_url = VALUES(page_url),
                         page_access_token = VALUES(page_access_token),
-                        connection_status = 'connected'
-
+                        connection_status = 'connected',
+                        page_category = VALUES(page_category),
+                        page_username = VALUES(page_username),
+                        page_about = VALUES(page_about),
+                        page_website = VALUES(page_website),
+                        page_followers_count = VALUES(page_followers_count),
+                        page_fan_count = VALUES(page_fan_count),
+                        page_picture_url = VALUES(page_picture_url),
+                        page_cover_url = VALUES(page_cover_url),
+                        page_verification_status = VALUES(page_verification_status)
                 """, (
                     session["user_id"],
                     company["id"],
                     page_id,
                     page_name,
                     page_url,
-                    encrypted_token
+                    encrypted_token,
+                    page_details.get("category"),
+                    page_details.get("username"),
+                    page_details.get("about"),
+                    page_details.get("website"),
+                    page_details.get("followers_count", 0),
+                    page_details.get("fan_count", 0),
+                    picture_data.get("url"),
+                    cover_data.get("source"),
+                    str(page_details.get("verification_status", ""))
                 ))
+                
 
                 saved_count += 1
 
@@ -7421,82 +7497,307 @@ def remind_invoice(invoice_id):
 
 
 # ==========================================
-# WHATSAPP ANALYTICS - WEBHOOK
+# WHATSAPP ANALYTICS - DATABASE AND WEBHOOK
 # ==========================================
 
-@app.route('/whatsapp/webhook', methods=['GET', 'POST'])
+def ensure_whatsapp_tables(cur):
+
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS abs_whatsapp_accounts (
+            id BIGINT NOT NULL AUTO_INCREMENT,
+            user_id BIGINT NOT NULL,
+            company_id BIGINT NOT NULL,
+            waba_id VARCHAR(100) NOT NULL,
+            phone_number_id VARCHAR(100) NOT NULL,
+            display_phone_number VARCHAR(50),
+            business_name VARCHAR(255),
+            access_token MEDIUMTEXT,
+            connection_status VARCHAR(40) DEFAULT 'connected',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                ON UPDATE CURRENT_TIMESTAMP,
+
+            PRIMARY KEY (id),
+            UNIQUE KEY uq_whatsapp_phone (phone_number_id),
+            INDEX idx_whatsapp_company (user_id, company_id),
+            INDEX idx_whatsapp_waba (waba_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    """)
+
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS abs_whatsapp_events (
+            id BIGINT NOT NULL AUTO_INCREMENT,
+            company_id BIGINT NOT NULL,
+            user_id BIGINT NOT NULL,
+            waba_id VARCHAR(100),
+            phone_number_id VARCHAR(100),
+            message_id VARCHAR(255),
+            event_hash CHAR(64) NOT NULL,
+            direction VARCHAR(20),
+            message_type VARCHAR(40),
+            message_status VARCHAR(40),
+            event_timestamp BIGINT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+            PRIMARY KEY (id),
+            UNIQUE KEY uq_whatsapp_event_hash (event_hash),
+            INDEX idx_whatsapp_events_company (company_id),
+            INDEX idx_whatsapp_events_time (company_id, event_timestamp),
+            INDEX idx_whatsapp_events_message (message_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    """)
+
+
+@app.route("/whatsapp/webhook", methods=["GET", "POST"])
 def whatsapp_webhook():
 
-    # Meta webhook verification
-    if request.method == 'GET':
+    # --------------------------------------
+    # META WEBHOOK VERIFICATION
+    # --------------------------------------
 
-        mode = request.args.get('hub.mode')
-        token = request.args.get('hub.verify_token')
-        challenge = request.args.get('hub.challenge')
+    if request.method == "GET":
 
-        verify_token = os.environ.get('WHATSAPP_VERIFY_TOKEN')
+        mode = request.args.get("hub.mode")
+        token = request.args.get("hub.verify_token", "")
+        challenge = request.args.get("hub.challenge", "")
 
-        if mode == 'subscribe' and token and hmac.compare_digest(
-            token, verify_token or ''
+        verify_token = os.environ.get(
+            "WHATSAPP_VERIFY_TOKEN", ""
+        ).strip()
+
+        if (
+            mode == "subscribe"
+            and verify_token
+            and hmac.compare_digest(token, verify_token)
         ):
-            return challenge, 200
+            return challenge, 200, {"Content-Type": "text/plain; charset=utf-8"}
 
-        return 'Verification failed', 403
+        return "Verification failed", 403
 
-    # Receive WhatsApp webhook events
-    if request.method == 'POST':
+    # --------------------------------------
+    # VERIFY META SIGNATURE
+    # --------------------------------------
 
-        app_secret = os.environ.get('META_APP_SECRET')
+    app_secret = os.environ.get("META_APP_SECRET", "").strip()
 
-        if not app_secret:
-            return jsonify({'error': 'Webhook security not configured'}), 500
+    if not app_secret:
+        app.logger.error("WhatsApp webhook: META_APP_SECRET missing.")
+        return jsonify({"error": "Webhook security not configured"}), 500
 
-        signature = request.headers.get('X-Hub-Signature-256', '')
+    signature = request.headers.get("X-Hub-Signature-256", "")
 
-        if not signature.startswith('sha256='):
-            return jsonify({'error': 'Invalid signature'}), 403
+    if not signature.startswith("sha256="):
+        return jsonify({"error": "Invalid signature"}), 403
 
-        raw_body = request.get_data()
+    raw_body = request.get_data()
 
-        expected_signature = 'sha256=' + hmac.new(
-            app_secret.encode('utf-8'),
-            raw_body,
-            hashlib.sha256
-        ).hexdigest()
+    expected_signature = "sha256=" + hmac.new(
+        app_secret.encode("utf-8"),
+        raw_body,
+        hashlib.sha256
+    ).hexdigest()
 
-        if not hmac.compare_digest(signature, expected_signature):
-            return jsonify({'error': 'Signature verification failed'}), 403
+    if not hmac.compare_digest(signature, expected_signature):
+        return jsonify({"error": "Signature verification failed"}), 403
 
-        data = request.get_json(silent=True)
+    data = request.get_json(silent=True)
 
-        if not data:
-            return jsonify({'error': 'Invalid payload'}), 400
+    if not isinstance(data, dict):
+        return jsonify({"error": "Invalid payload"}), 400
 
-        if data.get('object') == 'whatsapp_business_account':
+    if data.get("object") != "whatsapp_business_account":
+        return jsonify({"success": True}), 200
 
-            for entry in data.get('entry', []):
+    db = None
+    cur = None
 
-                for change in entry.get('changes', []):
+    try:
 
-                    field = change.get('field')
+        db = get_db_connection()
+        cur = db.cursor(dictionary=True)
 
-                    if field == 'messages':
-                        value = change.get('value', {})
+        ensure_whatsapp_tables(cur)
 
-                        messages = value.get('messages', [])
-                        statuses = value.get('statuses', [])
+        for entry in data.get("entry", []):
 
-                        for message in messages:
-                            print("WhatsApp incoming message event received")
+            waba_id = str(entry.get("id", "")).strip()
 
-                        for status in statuses:
-                            print(
-                                "WhatsApp message status:",
-                                status.get('status')
-                            )
+            for change in entry.get("changes", []):
 
-        return jsonify({'success': True}), 200
+                if change.get("field") != "messages":
+                    continue
 
+                value = change.get("value", {})
+
+                metadata = value.get("metadata", {})
+                phone_number_id = str(
+                    metadata.get("phone_number_id", "")
+                ).strip()
+
+                if not phone_number_id:
+                    continue
+
+                # Find the ABS company that owns this WhatsApp number.
+                cur.execute("""
+                    SELECT user_id, company_id, waba_id
+                    FROM abs_whatsapp_accounts
+                    WHERE phone_number_id = %s
+                      AND connection_status = 'connected'
+                    LIMIT 1
+                """, (phone_number_id,))
+
+                account = cur.fetchone()
+
+                # Ignore numbers not connected to an ABS company.
+                if not account:
+                    app.logger.warning(
+                        "WhatsApp event received for an unconnected number."
+                    )
+                    continue
+
+                user_id = account["user_id"]
+                company_id = account["company_id"]
+
+                # --------------------------------------
+                # INCOMING MESSAGES
+                # --------------------------------------
+
+                for message in value.get("messages", []):
+
+                    message_id = str(
+                        message.get("id", "")
+                    ).strip()
+
+                    if not message_id:
+                        continue
+
+                    message_type = str(
+                        message.get("type", "unknown")
+                    )[:40]
+
+                    timestamp = message.get("timestamp")
+
+                    try:
+                        timestamp = int(timestamp)
+                    except (TypeError, ValueError):
+                        timestamp = None
+
+                    event_identity = (
+                        f"{message_id}:inbound:{timestamp or 0}"
+                    )
+
+                    event_hash = hashlib.sha256(
+                        event_identity.encode("utf-8")
+                    ).hexdigest()
+
+                    cur.execute("""
+                        INSERT IGNORE INTO abs_whatsapp_events (
+                            company_id,
+                            user_id,
+                            waba_id,
+                            phone_number_id,
+                            message_id,
+                            event_hash,
+                            direction,
+                            message_type,
+                            message_status,
+                            event_timestamp
+                        )
+                        VALUES (
+                            %s, %s, %s, %s, %s,
+                            %s, 'inbound', %s, 'received', %s
+                        )
+                    """, (
+                        company_id,
+                        user_id,
+                        waba_id,
+                        phone_number_id,
+                        message_id,
+                        event_hash,
+                        message_type,
+                        timestamp
+                    ))
+
+                # --------------------------------------
+                # OUTGOING MESSAGE STATUS EVENTS
+                # --------------------------------------
+
+                for status in value.get("statuses", []):
+
+                    message_id = str(
+                        status.get("id", "")
+                    ).strip()
+
+                    message_status = str(
+                        status.get("status", "unknown")
+                    ).lower()[:40]
+
+                    if not message_id:
+                        continue
+
+                    timestamp = status.get("timestamp")
+
+                    try:
+                        timestamp = int(timestamp)
+                    except (TypeError, ValueError):
+                        timestamp = None
+
+                    event_identity = (
+                        f"{message_id}:{message_status}:{timestamp or 0}"
+                    )
+
+                    event_hash = hashlib.sha256(
+                        event_identity.encode("utf-8")
+                    ).hexdigest()
+
+                    cur.execute("""
+                        INSERT IGNORE INTO abs_whatsapp_events (
+                            company_id,
+                            user_id,
+                            waba_id,
+                            phone_number_id,
+                            message_id,
+                            event_hash,
+                            direction,
+                            message_type,
+                            message_status,
+                            event_timestamp
+                        )
+                        VALUES (
+                            %s, %s, %s, %s, %s,
+                            %s, 'outbound', 'unknown', %s, %s
+                        )
+                    """, (
+                        company_id,
+                        user_id,
+                        waba_id,
+                        phone_number_id,
+                        message_id,
+                        event_hash,
+                        message_status,
+                        timestamp
+                    ))
+
+        db.commit()
+
+        return jsonify({"success": True}), 200
+
+    except Exception:
+
+        if db:
+            db.rollback()
+
+        app.logger.exception("WHATSAPP WEBHOOK PROCESSING ERROR")
+
+        return jsonify({"error": "Webhook processing failed"}), 500
+
+    finally:
+
+        if cur:
+            cur.close()
+
+        if db:
+            db.close()
 
 
 
