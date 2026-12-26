@@ -4698,6 +4698,7 @@ def facebook_analytics():
 
 # 21. EMPLOYEES AND TEAM MANAGEMENT
 
+@app.route("/employees-team", methods=["GET", "POST"])
 def employees_team():
     company, response = get_company_context_or_redirect()
 
