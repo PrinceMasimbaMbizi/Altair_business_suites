@@ -4284,7 +4284,7 @@ def facebook_oauth_callback():
                     f"https://www.facebook.com/{page_id}"
                 )
 
-                                # Retrieve additional Facebook Page information
+                # Retrieve additional Facebook Page information
                 try:
                     page_details = facebook_graph_request(
                         page_id,
@@ -4310,7 +4310,7 @@ def facebook_oauth_callback():
                 cover_data = page_details.get("cover", {})
 
 
-                                cur.execute("""
+                cur.execute("""
                     INSERT INTO abs_facebook_pages (
                         user_id,
                         company_id,
