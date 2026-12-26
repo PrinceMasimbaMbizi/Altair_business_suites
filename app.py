@@ -7802,6 +7802,77 @@ def whatsapp_webhook():
 
 
 
+# ==========================================
+# WHATSAPP ANALYTICS - DASHBOARD
+# ==========================================
+@app.route("/whatsapp-analytics", methods=["GET"])
+def whatsapp_analytics():
+
+    company, response = get_company_context_or_redirect()
+    if response:
+        return response
+
+    db = get_db_connection()
+    cur = db.cursor(dictionary=True)
+
+    try:
+        ensure_whatsapp_tables(cur)
+
+        # Only show WhatsApp accounts belonging to the active ABS company.
+        cur.execute("""
+            SELECT
+                id, waba_id, phone_number_id, display_phone_number,
+                business_name, connection_status, created_at, updated_at
+            FROM abs_whatsapp_accounts
+            WHERE user_id=%s AND company_id=%s
+            ORDER BY updated_at DESC, id DESC
+        """, (session["user_id"], company["id"]))
+        whatsapp_accounts = cur.fetchall()
+        selected_whatsapp_account = whatsapp_accounts[0] if whatsapp_accounts else None
+
+        cur.execute("""
+            SELECT
+                COUNT(DISTINCT CASE WHEN direction='inbound' THEN message_id END) AS received,
+                COUNT(DISTINCT CASE WHEN direction='outbound' THEN message_id END) AS sent,
+                COUNT(DISTINCT CASE WHEN direction='outbound' AND message_status='delivered' THEN message_id END) AS delivered,
+                COUNT(DISTINCT CASE WHEN direction='outbound' AND message_status='read' THEN message_id END) AS `read`,
+                COUNT(DISTINCT CASE WHEN direction='outbound' AND message_status='failed' THEN message_id END) AS failed
+            FROM abs_whatsapp_events
+            WHERE user_id=%s AND company_id=%s
+        """, (session["user_id"], company["id"]))
+        whatsapp_metrics = cur.fetchone() or {
+            "received": 0, "sent": 0, "delivered": 0, "read": 0, "failed": 0
+        }
+
+        cur.execute("""
+            SELECT
+                direction, phone_number_id, message_type,
+                message_status, event_timestamp, created_at
+            FROM abs_whatsapp_events
+            WHERE user_id=%s AND company_id=%s
+            ORDER BY COALESCE(event_timestamp, 0) DESC, id DESC
+            LIMIT 50
+        """, (session["user_id"], company["id"]))
+        whatsapp_events = cur.fetchall()
+
+        return _flask_render_template(
+            "index.html",
+            active_view="whatsapp_analytics",
+            company=company,
+            whatsapp_accounts=whatsapp_accounts,
+            selected_whatsapp_account=selected_whatsapp_account,
+            whatsapp_account=selected_whatsapp_account,
+            whatsapp_metrics=whatsapp_metrics,
+            whatsapp_events=whatsapp_events,
+            user_name=session.get("user_name"),
+            user_email=session.get("user_email")
+        )
+
+    finally:
+        cur.close()
+        db.close()
+
+
 @app.route(
     "/expenses/add",
     methods=["POST"]
