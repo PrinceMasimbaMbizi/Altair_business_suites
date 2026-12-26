@@ -4359,8 +4359,8 @@ def facebook_oauth_callback():
                     page_details.get("username"),
                     page_details.get("about"),
                     page_details.get("website"),
-                    page_details.get("followers_count", 0),
-                    page_details.get("fan_count", 0),
+                    page_details.get("followers_count"),
+                    page_details.get("fan_count"),
                     picture_data.get("url"),
                     cover_data.get("source"),
                     str(page_details.get("verification_status", ""))
@@ -4548,82 +4548,152 @@ def facebook_page_disconnect():
 def facebook_analytics():
 
     company, response = get_company_context_or_redirect()
-
     if response:
         return response
 
     db = get_db_connection()
     cur = db.cursor(dictionary=True)
 
+    facebook_insights = {
+        "labels": [], "reach": [], "engagement": [], "follows": [],
+        "reach_total": None, "engagement_total": None,
+        "follows_total": None, "available": False
+    }
+    facebook_sync_error = None
+
     try:
-
         ensure_facebook_tables(cur)
-
         cur.execute("""
-            SELECT
-                id,
-                page_id,
-                page_name,
-                page_url,
-                connection_status,
-                is_selected,
-                last_synced_at,
-                created_at
-
+            SELECT id, page_id, page_name, page_url, connection_status,
+                   is_selected, last_synced_at, created_at,
+                   page_category, page_username, page_about, page_website,
+                   page_followers_count, page_fan_count, page_picture_url,
+                   page_cover_url, page_verification_status, page_access_token
             FROM abs_facebook_pages
-
-            WHERE user_id=%s
-              AND company_id=%s
-
+            WHERE user_id=%s AND company_id=%s
             ORDER BY is_selected DESC, page_name ASC
-        """, (
-            session["user_id"],
-            company["id"]
-        ))
-
+        """, (session["user_id"], company["id"]))
         facebook_pages = cur.fetchall()
+        selected_page = next((page for page in facebook_pages if page["is_selected"]), None)
 
-        selected_page = next(
-            (page for page in facebook_pages if page["is_selected"]),
-            None
-        )
+        if selected_page and selected_page.get("connection_status") == "connected":
+            try:
+                cipher = facebook_token_cipher()
+                encrypted_token = selected_page.get("page_access_token")
+                if not encrypted_token:
+                    raise RuntimeError("The saved Facebook Page token is missing. Reconnect this Page.")
+                page_token = cipher.decrypt(encrypted_token.encode()).decode()
+
+                # Refresh current Page profile counters and details.
+                page_data = facebook_graph_request(
+                    selected_page["page_id"], page_token,
+                    {"fields": "name,link,category,username,about,website,followers_count,fan_count,picture{url},cover,verification_status"}
+                )
+                picture = (page_data.get("picture") or {}).get("data") or {}
+                cover = page_data.get("cover") or {}
+                cur.execute("""
+                    UPDATE abs_facebook_pages SET
+                        page_name=%s, page_url=%s, page_category=%s,
+                        page_username=%s, page_about=%s, page_website=%s,
+                        page_followers_count=%s, page_fan_count=%s,
+                        page_picture_url=%s, page_cover_url=%s,
+                        page_verification_status=%s, last_synced_at=NOW()
+                    WHERE id=%s AND user_id=%s AND company_id=%s
+                """, (
+                    page_data.get("name", selected_page["page_name"]),
+                    page_data.get("link", selected_page.get("page_url")),
+                    page_data.get("category"), page_data.get("username"),
+                    page_data.get("about"), page_data.get("website"),
+                    int(page_data["followers_count"]) if page_data.get("followers_count") is not None else None,
+                    int(page_data["fan_count"]) if page_data.get("fan_count") is not None else None,
+                    picture.get("url"), cover.get("source"),
+                    page_data.get("verification_status"), selected_page["id"],
+                    session["user_id"], company["id"]
+                ))
+                db.commit()
+
+                # Fetch supported insights independently so one unavailable metric
+                # does not prevent the remaining metrics from being displayed.
+                metric_map = {
+                    "reach": "page_impressions",
+                    "engagement": "page_post_engagements",
+                    "follows": "page_daily_follows_unique"
+                }
+                series = {key: {} for key in metric_map}
+                metric_errors = []
+                for key, metric_name in metric_map.items():
+                    try:
+                        result = facebook_graph_request(
+                            f"{selected_page['page_id']}/insights",
+                            page_token,
+                            {"metric": metric_name, "period": "day", "date_preset": "last_7d"}
+                        )
+                        metric_items = result.get("data") or []
+                        if metric_items:
+                            for point in metric_items[0].get("values", []):
+                                end_time = str(point.get("end_time", ""))[:10]
+                                raw_value = point.get("value", 0)
+                                if isinstance(raw_value, (int, float)):
+                                    series[key][end_time] = raw_value
+                    except Exception as metric_error:
+                        metric_errors.append(f"{metric_name}: {metric_error}")
+
+                labels = sorted(set().union(*(set(values.keys()) for values in series.values())))
+                facebook_insights["labels"] = labels
+                for key in metric_map:
+                    facebook_insights[key] = [series[key].get(day, 0) for day in labels]
+                    if series[key]:
+                        facebook_insights[key + "_total"] = sum(
+                            value for value in series[key].values() if isinstance(value, (int, float))
+                        )
+                facebook_insights["available"] = bool(labels)
+                if metric_errors and not labels:
+                    facebook_sync_error = "Meta did not return Page Insights for this Page. " + " | ".join(metric_errors[:2])
+                elif metric_errors:
+                    facebook_sync_error = "Some insights are unavailable from Meta for this Page."
+
+                # Refresh the selected page values in the list shown on screen.
+                cur.execute("""
+                    SELECT id, page_id, page_name, page_url, connection_status,
+                           is_selected, last_synced_at, created_at,
+                           page_category, page_username, page_about, page_website,
+                           page_followers_count, page_fan_count, page_picture_url,
+                           page_cover_url, page_verification_status
+                    FROM abs_facebook_pages
+                    WHERE user_id=%s AND company_id=%s
+                    ORDER BY is_selected DESC, page_name ASC
+                """, (session["user_id"], company["id"]))
+                facebook_pages = cur.fetchall()
+                selected_page = next((page for page in facebook_pages if page["is_selected"]), None)
+
+            except Exception as sync_error:
+                db.rollback()
+                facebook_sync_error = str(sync_error)
+                app.logger.warning("FACEBOOK ANALYTICS SYNC ERROR: %s", sync_error)
+                # Never show fabricated values; keep the last successfully saved Page data.
+                cur.execute("""
+                    SELECT id, page_id, page_name, page_url, connection_status,
+                           is_selected, last_synced_at, created_at,
+                           page_category, page_username, page_about, page_website,
+                           page_followers_count, page_fan_count, page_picture_url,
+                           page_cover_url, page_verification_status
+                    FROM abs_facebook_pages
+                    WHERE user_id=%s AND company_id=%s
+                    ORDER BY is_selected DESC, page_name ASC
+                """, (session["user_id"], company["id"]))
+                facebook_pages = cur.fetchall()
+                selected_page = next((page for page in facebook_pages if page["is_selected"]), None)
 
         return _flask_render_template(
-            "index.html",
-
-            active_view="facebook_analytics",
-
-            company=company,
-
-            facebook_pages=facebook_pages,
-
-            selected_facebook_page=selected_page,
-
-            user_name=session.get("user_name"),
-            user_email=session.get("user_email")
+            "index.html", active_view="facebook_analytics", company=company,
+            facebook_pages=facebook_pages, selected_facebook_page=selected_page,
+            facebook_insights=facebook_insights, facebook_sync_error=facebook_sync_error,
+            user_name=session.get("user_name"), user_email=session.get("user_email")
         )
-
     finally:
-
         cur.close()
-        db.close()    
+        db.close()
 
-
-def _management_page(view_name, **context):
-    company, response = get_company_context_or_redirect()
-
-    if response:
-        return response
-
-    context["company"] = company
-    context["user_name"] = session.get("user_name")
-    context["user_email"] = session.get("user_email")
-    context["active_view"] = view_name
-
-    return _flask_render_template("index.html", **context)
-
-#adding of employees and tasks to the employees team page
-@app.route("/employees-team", methods=["GET", "POST"])
 
 
 # 21. EMPLOYEES AND TEAM MANAGEMENT
@@ -7834,7 +7904,7 @@ def whatsapp_analytics():
             SELECT
                 COUNT(DISTINCT CASE WHEN direction='inbound' THEN message_id END) AS received,
                 COUNT(DISTINCT CASE WHEN direction='outbound' THEN message_id END) AS sent,
-                COUNT(DISTINCT CASE WHEN direction='outbound' AND message_status='delivered' THEN message_id END) AS delivered,
+                COUNT(DISTINCT CASE WHEN direction='outbound' AND message_status IN ('delivered','read') THEN message_id END) AS delivered,
                 COUNT(DISTINCT CASE WHEN direction='outbound' AND message_status='read' THEN message_id END) AS `read`,
                 COUNT(DISTINCT CASE WHEN direction='outbound' AND message_status='failed' THEN message_id END) AS failed
             FROM abs_whatsapp_events
@@ -7843,6 +7913,27 @@ def whatsapp_analytics():
         whatsapp_metrics = cur.fetchone() or {
             "received": 0, "sent": 0, "delivered": 0, "read": 0, "failed": 0
         }
+        sent_total = int(whatsapp_metrics.get("sent") or 0)
+        delivered_total = int(whatsapp_metrics.get("delivered") or 0)
+        whatsapp_metrics["delivery_rate"] = round((delivered_total / sent_total) * 100, 1) if sent_total else None
+
+        cur.execute("""
+            SELECT DATE(FROM_UNIXTIME(event_timestamp)) AS activity_day,
+                   SUM(CASE WHEN direction='inbound' THEN 1 ELSE 0 END) AS inbound,
+                   SUM(CASE WHEN direction='outbound' THEN 1 ELSE 0 END) AS outbound
+            FROM abs_whatsapp_events
+            WHERE user_id=%s AND company_id=%s
+              AND event_timestamp >= UNIX_TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 6 DAY))
+            GROUP BY DATE(FROM_UNIXTIME(event_timestamp))
+            ORDER BY activity_day ASC
+        """, (session["user_id"], company["id"]))
+        whatsapp_daily_activity = cur.fetchall()
+        whatsapp_daily_activity = [
+            {"label": str(row.get("activity_day") or ""),
+             "inbound": int(row.get("inbound") or 0),
+             "outbound": int(row.get("outbound") or 0)}
+            for row in whatsapp_daily_activity
+        ]
 
         cur.execute("""
             SELECT
@@ -7863,6 +7954,7 @@ def whatsapp_analytics():
             selected_whatsapp_account=selected_whatsapp_account,
             whatsapp_account=selected_whatsapp_account,
             whatsapp_metrics=whatsapp_metrics,
+            whatsapp_daily_activity=whatsapp_daily_activity,
             whatsapp_events=whatsapp_events,
             user_name=session.get("user_name"),
             user_email=session.get("user_email")

@@ -36615,18 +36615,13 @@
         {% if active_view not in ['login', 'register', 'company_setup', 'invoice_view', 'quotation_view'] %}<aside
             class="sidebar" id="appSidebar" aria-label="Main navigation">
             <div class="company-brand">
-                {% if company and company.logo %}
-                <img src="{{ company.logo if company and company.logo and company.logo.startswith('http') else url_for('company_logo') }}"
-                    alt="{{ company.company_name }}" class="company-logo-image"
-                    onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                <img src="{{ company.logo if company and company.logo and company.logo.startswith('http') else url_for('company_logo') if company and company.logo else url_for('static', filename='images/Altair-business-Suite-logo.png') }}"
+                    alt="{{ company.company_name if company and company.company_name else 'Altair Business Suite' }}"
+                    class="company-logo-image"
+                    onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/Altair-business-Suite-logo.png') }}'; this.classList.add('company-logo-fallback'); this.onerror=function(){this.style.display='none'; this.nextElementSibling.style.display='flex';};">
                 <div class="company-logo-placeholder" style="display:none;">
                     {{ company.company_name[0]|upper if company and company.company_name else 'A' }}
                 </div>
-                {% else %}
-                <div class="company-logo-placeholder">
-                    {{ company.company_name[0]|upper if company and company.company_name else 'A' }}
-                </div>
-                {% endif %}
                 <div class="company-brand-name">
                     {{ company.company_name if company and company.company_name else 'Altair Business Suite' }}
                 </div>
@@ -46138,11 +46133,11 @@
 
                         <div class="fb-page-stats">
                             <div>
-                                <strong>{{ page.page_followers_count|default(0, true) }}</strong>
+                                <strong>{% if page.page_followers_count is not none %}{{ page.page_followers_count }}{% else %}—{% endif %}</strong>
                                 <span>Followers</span>
                             </div>
                             <div>
-                                <strong>{{ page.page_fan_count|default(0, true) }}</strong>
+                                <strong>{% if page.page_fan_count is not none %}{{ page.page_fan_count }}{% else %}—{% endif %}</strong>
                                 <span>Page likes</span>
                             </div>
                         </div>
@@ -46246,21 +46241,42 @@
                 {% endif %}
 
 
+                {% if selected_facebook_page %}
+                <section class="fb-live-overview">
+                    <div class="fb-live-heading">
+                        <div><span class="fb-eyebrow">LIVE PAGE PERFORMANCE</span><h2>Performance overview</h2><p>Last 7 days, based on data returned by Meta.</p></div>
+                        <span class="fb-sync-pill">{% if selected_facebook_page.last_synced_at %}Synced {{ selected_facebook_page.last_synced_at }}{% else %}Awaiting first sync{% endif %}</span>
+                    </div>
+                    <div class="fb-live-metrics">
+                        <article class="fb-live-metric"><span>Page impressions</span><strong>{% if facebook_insights.reach_total is not none %}{{ facebook_insights.reach_total|int }}{% else %}—{% endif %}</strong><small>Times Page content appeared</small></article>
+                        <article class="fb-live-metric"><span>Post engagements</span><strong>{% if facebook_insights.engagement_total is not none %}{{ facebook_insights.engagement_total|int }}{% else %}—{% endif %}</strong><small>Reactions, comments, shares and more</small></article>
+                        <article class="fb-live-metric"><span>Daily follows</span><strong>{% if facebook_insights.follows_total is not none %}{{ facebook_insights.follows_total|int }}{% else %}—{% endif %}</strong><small>Follows recorded in the period</small></article>
+                        <article class="fb-live-metric"><span>Page followers</span><strong>{% if selected_facebook_page.page_followers_count is not none %}{{ selected_facebook_page.page_followers_count }}{% else %}—{% endif %}</strong><small>Current Page follower count</small></article>
+                    </div>
+                    <div class="fb-chart-panel">
+                        <div class="fb-chart-title"><div><h3>Audience and engagement activity</h3><p>Daily Page impressions, engagements and follows</p></div><span>7 DAYS</span></div>
+                        {% if facebook_insights.available %}
+                        <canvas id="facebookInsightsChart" height="105" aria-label="Facebook Page performance chart"></canvas>
+                        {% else %}
+                        <div class="fb-insights-empty"><span>📈</span><strong>Insights are not available yet</strong><p>{% if facebook_sync_error %}{{ facebook_sync_error }}{% else %}Meta has not returned daily insights for this Page. Some Page Insights require at least 100 Page likes and may update once per day.{% endif %}</p></div>
+                        {% endif %}
+                    </div>
+                    {% if facebook_sync_error %}<p class="fb-sync-warning">{{ facebook_sync_error }}</p>{% endif %}
+                </section>
+                {% endif %}
+
                 <div class="fb-coming-section">
 
                     <h3>Analytics workspace</h3>
 
-                    <p>
-                        Your Page connection is the foundation for the
-                        upcoming analytics dashboard.
-                    </p>
+                    <p>Track the signals that help you understand how your Facebook Page is performing.</p>
 
                     <div class="fb-upcoming-grid">
 
-                        <div>👥 Audience growth</div>
-                        <div>📈 Page reach</div>
-                        <div>💬 Engagement</div>
-                        <div>📰 Post performance</div>
+                        <div>👥 Audience growth <small>Follower trends</small></div>
+                        <div>📈 Page reach <small>Content impressions</small></div>
+                        <div>💬 Engagement <small>Reactions and activity</small></div>
+                        <div>📰 Post performance <small>Top content insights</small></div>
 
                     </div>
 
@@ -46610,7 +46626,16 @@
                     font-size: 12px;
                 }
 
+                .fb-analytics-page .fb-analytics-header h1,.fb-analytics-page .fb-section-heading h2{color:#172033!important;text-shadow:none}
+                .fb-analytics-page .fb-analytics-header p,.fb-analytics-page .fb-section-heading p{color:#64748b!important}
+                .fb-analytics-page .fb-live-overview{margin-top:26px;padding:23px;border-radius:20px;background:linear-gradient(145deg,#111827,#19243a);border:1px solid rgba(255,255,255,.08);box-shadow:0 18px 45px rgba(15,23,42,.12)}
+                .fb-live-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:15px;margin-bottom:18px}.fb-live-heading h2{margin:6px 0;color:#f8fafc;font-size:21px}.fb-live-heading p{margin:0;color:#9aa8bd;font-size:12px}.fb-sync-pill{padding:8px 11px;border-radius:30px;background:rgba(34,211,238,.1);color:#67e8f9;font-size:10px;font-weight:800}
+                .fb-live-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.fb-live-metric{padding:17px;border-radius:14px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;gap:7px;min-width:0}.fb-live-metric span{font-size:11px;color:#a9b7cb}.fb-live-metric strong{font-size:25px;color:#fff}.fb-live-metric small{font-size:10px;color:#8493aa;line-height:1.45}
+                .fb-chart-panel{margin-top:15px;padding:19px;border-radius:15px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07)}.fb-chart-title{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}.fb-chart-title h3{font-size:14px;color:#f8fafc;margin:0 0 5px}.fb-chart-title p{font-size:11px;color:#9aa8bd;margin:0}.fb-chart-title>span{font-size:9px;letter-spacing:1px;color:#67e8f9;font-weight:800}.fb-insights-empty{text-align:center;padding:30px 12px;color:#9aa8bd}.fb-insights-empty span{font-size:27px}.fb-insights-empty strong{display:block;color:#f8fafc;margin:9px 0 5px}.fb-insights-empty p{max-width:620px;margin:0 auto;font-size:11px;line-height:1.6}.fb-sync-warning{color:#fbbf24;font-size:11px;line-height:1.6;margin:12px 2px 0}.fb-upcoming-grid small{display:block;margin-top:6px;color:#8fa0b8;font-size:10px}
+                .company-logo-image{width:52px;height:52px;object-fit:contain;border-radius:14px;flex:0 0 52px;background:rgba(255,255,255,.06)}.company-logo-image.company-logo-fallback{padding:5px;background:#fff}
+                @media(max-width:900px){.fb-live-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
                 @media(max-width:700px) {
+                    .fb-live-heading{flex-direction:column}.fb-live-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.fb-analytics-page .fb-live-overview{padding:16px}
 
                     .fb-analytics-header {
                         align-items: stretch;
@@ -46638,7 +46663,41 @@
 
 
             <!-- ==================== WHATSAPP ANALYTICS WORKSPACE ==================== -->
+            {% if active_view == 'facebook_analytics' and facebook_insights and facebook_insights.available %}
+            <script>
+            (function(){
+                const canvas=document.getElementById('facebookInsightsChart');
+                if(!canvas || typeof Chart==='undefined') return;
+                const payload={{ facebook_insights|tojson }};
+                new Chart(canvas,{type:'line',data:{labels:payload.labels,datasets:[
+                    {label:'Page impressions',data:payload.reach,borderColor:'#38bdf8',backgroundColor:'rgba(56,189,248,.12)',fill:true,tension:.35,borderWidth:2.5},
+                    {label:'Post engagements',data:payload.engagement,borderColor:'#a78bfa',backgroundColor:'rgba(167,139,250,.08)',fill:false,tension:.35,borderWidth:2.5},
+                    {label:'Follows',data:payload.follows,borderColor:'#34d399',backgroundColor:'rgba(52,211,153,.08)',fill:false,tension:.35,borderWidth:2.5}
+                ]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{color:'#cbd5e1',usePointStyle:true,boxWidth:8}},tooltip:{mode:'index',intersect:false}},interaction:{mode:'index',intersect:false},scales:{x:{ticks:{color:'#94a3b8'},grid:{display:false}},y:{beginAtZero:true,ticks:{color:'#94a3b8'},grid:{color:'rgba(148,163,184,.12)'}}}}});
+            })();
+            </script>
+            {% endif %}
+
             {% if active_view == 'whatsapp_analytics' %}
+            <script>
+            (function(){
+                const daily={{ whatsapp_daily_activity|default([], true)|tojson }};
+                const metrics={{ whatsapp_metrics|default({}, true)|tojson }};
+                const activity=document.getElementById('waActivityChart');
+                if(activity && typeof Chart!=='undefined'){
+                    new Chart(activity,{type:'bar',data:{labels:daily.map(x=>x.label),datasets:[
+                        {label:'Received',data:daily.map(x=>x.inbound),backgroundColor:'rgba(37,211,102,.78)',borderRadius:6},
+                        {label:'Sent',data:daily.map(x=>x.outbound),backgroundColor:'rgba(20,184,166,.72)',borderRadius:6}
+                    ]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:8}},tooltip:{mode:'index',intersect:false}},scales:{x:{grid:{display:false}},y:{beginAtZero:true,ticks:{precision:0}}}}});
+                }
+                const delivery=document.getElementById('waDeliveryChart');
+                if(delivery && typeof Chart!=='undefined'){
+                    const delivered=Number(metrics.delivered||0), read=Number(metrics.read||0), failed=Number(metrics.failed||0);
+                    const pending=Math.max(0,Number(metrics.sent||0)-delivered-failed);
+                    new Chart(delivery,{type:'doughnut',data:{labels:['Delivered','Read','Failed / pending'],datasets:[{data:[Math.max(0,delivered-read),read,failed+pending],backgroundColor:['#25d366','#0ea5e9','#64748b'],borderWidth:0,hoverOffset:5}]},options:{cutout:'76%',responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.label}: ${c.raw}`}}}}});
+                }
+            })();
+            </script>
             <section class="wa-analytics-page">
 
                 <div class="wa-header">
@@ -46757,6 +46816,11 @@
                         <strong>{{ whatsapp_metrics.failed|default(0) if whatsapp_metrics else 0 }}</strong>
                         <small>Messages with delivery errors</small>
                     </article>
+                    <article class="wa-metric-card wa-metric-highlight">
+                        <div class="wa-metric-top"><span>Delivery rate</span><b>％</b></div>
+                        <strong>{% if whatsapp_metrics and whatsapp_metrics.delivery_rate is not none %}{{ whatsapp_metrics.delivery_rate }}%{% else %}—{% endif %}</strong>
+                        <small>Delivered messages ÷ sent messages</small>
+                    </article>
                 </div>
 
                 <div class="wa-analytics-grid">
@@ -46765,21 +46829,19 @@
                             <div><h2>Message activity</h2><p>Incoming and outgoing messages over time</p></div>
                             <span class="wa-panel-tag">ACTIVITY</span>
                         </div>
+                        {% if whatsapp_daily_activity %}
+                        <div class="wa-chart-canvas-wrap"><canvas id="waActivityChart" height="125" aria-label="WhatsApp messages by day"></canvas></div>
+                        {% else %}
                         <div class="wa-chart-placeholder">
-                            <div class="wa-chart-bars">
-                                <i style="height:22%"></i><i style="height:38%"></i><i style="height:31%"></i>
-                                <i style="height:57%"></i><i style="height:44%"></i><i style="height:72%"></i>
-                                <i style="height:52%"></i><i style="height:83%"></i><i style="height:64%"></i>
-                                <i style="height:92%"></i><i style="height:70%"></i><i style="height:100%"></i>
-                            </div>
                             <div class="wa-chart-empty-note">
                                 {% if whatsapp_account and whatsapp_account.connection_status == 'connected' %}
-                                Your message activity chart will appear as webhook events are collected.
+                                No message activity has been recorded in the last 7 days yet. New webhook events will appear here.
                                 {% else %}
                                 Connect WhatsApp Business to start collecting message activity.
                                 {% endif %}
                             </div>
                         </div>
+                        {% endif %}
                         <div class="wa-chart-legend"><span><i class="wa-legend-in"></i> Received</span><span><i class="wa-legend-out"></i> Sent</span></div>
                     </section>
 
@@ -46787,10 +46849,11 @@
                         <div class="wa-panel-heading">
                             <div><h2>Delivery performance</h2><p>Message status breakdown</p></div>
                         </div>
-                        <div class="wa-delivery-empty">
-                            <div class="wa-donut"> <span>—<small>no data</small></span></div>
-                            <p>Delivery performance will be calculated from WhatsApp message status updates.</p>
+                        <div class="wa-delivery-chart-wrap">
+                            <canvas id="waDeliveryChart" height="175" aria-label="WhatsApp delivery status breakdown"></canvas>
+                            <div class="wa-delivery-center"><strong>{% if whatsapp_metrics and whatsapp_metrics.delivery_rate is not none %}{{ whatsapp_metrics.delivery_rate }}%{% else %}—{% endif %}</strong><small>delivery rate</small></div>
                         </div>
+                        <p class="wa-delivery-caption">Based on the sent messages and delivery status webhooks recorded by ABS.</p>
                         <div class="wa-status-legend">
                             <span><i class="wa-dot delivered"></i> Delivered</span>
                             <span><i class="wa-dot read"></i> Read</span>
@@ -46899,7 +46962,15 @@
                 .wa-footer-note{display:flex;gap:8px;align-items:center;color:var(--altair-muted,#929bb1);font-size:10px;padding:8px 2px}
                 @media(max-width:950px){.wa-metrics-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.wa-connected-details{grid-template-columns:repeat(2,minmax(0,1fr))}}
                 @media(max-width:700px){.wa-header{align-items:stretch;flex-direction:column}.wa-header h1{font-size:23px}.wa-header-actions{justify-content:space-between}.wa-section-title{align-items:flex-start;flex-direction:column}.wa-metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wa-analytics-grid{grid-template-columns:1fr}.wa-connection-heading{align-items:flex-start;flex-wrap:wrap}.wa-status-pill{margin-left:0}.wa-filter-control{width:100%;justify-content:space-between}.wa-filter-control select{flex:1}.wa-connection-footer{align-items:flex-start;flex-direction:column}}
-            </style>
+            
+                .wa-analytics-page .wa-header h1{color:#172033!important}.wa-analytics-page .wa-header p,.wa-analytics-page .wa-section-title p{color:#64748b!important}
+                .wa-metric-card{box-shadow:0 10px 28px rgba(15,23,42,.06);transition:transform .2s ease,border-color .2s ease}.wa-metric-card:hover{transform:translateY(-3px);border-color:rgba(37,211,102,.35)}
+                .wa-panel{box-shadow:0 12px 32px rgba(15,23,42,.06)}.wa-panel-heading h2{letter-spacing:-.02em}.wa-chart-placeholder{min-height:220px}.wa-events-table tbody tr:hover{background:rgba(37,211,102,.045)}
+                .wa-notice{box-shadow:0 10px 28px rgba(15,23,42,.05)}
+
+                .wa-metric-highlight{border-color:rgba(37,211,102,.28);background:linear-gradient(145deg,rgba(37,211,102,.11),rgba(20,184,166,.035))}
+                .wa-chart-canvas-wrap{height:235px;position:relative;padding:8px 4px}.wa-delivery-chart-wrap{height:205px;max-width:260px;margin:12px auto 0;position:relative}.wa-delivery-center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;pointer-events:none}.wa-delivery-center strong{font-size:23px;color:var(--altair-text,#f4f6ff)}.wa-delivery-center small{font-size:10px;color:var(--altair-muted,#929bb1)}.wa-delivery-caption{text-align:center;color:var(--altair-muted,#929bb1);font-size:11px;line-height:1.6;margin:0 10px 14px}
+</style>
 
             <script>
                 // The Meta Embedded Signup action will be connected in the backend integration step.
