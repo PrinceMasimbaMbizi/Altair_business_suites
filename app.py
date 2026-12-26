@@ -11,7 +11,8 @@ from datetime import datetime, date
 import mysql.connector
 import os
 import re
-
+import hmac
+import hashlib
 
 import requests
 import secrets
@@ -35,6 +36,7 @@ from sklearn.linear_model import LinearRegression
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
+from flask import request, jsonify
 
 META_GRAPH_API_VERSION = (os.environ.get("META_GRAPH_API_VERSION", "v27.0").strip() or "v27.0")
 
@@ -45,16 +47,6 @@ cloudinary.config(
     api_secret=os.environ.get("CLOUDINARY_API_SECRET"),
     secure=True
 )
-
-
-
-
-
-
-
-
-
-
 
 
 # 3. FLASK APP, SESSION AND TEMPLATE CONFIGURATION
@@ -267,19 +259,6 @@ def altair_ui_inject(response):
         print("ALTAIR UI INJECTION ERROR:", ui_error)
     return response
 
-
-
-
-
-
-
-
-
-
-
-
-
-
 UPLOAD_FOLDER = os.path.join(
     app.root_path,
     "static",
@@ -302,15 +281,6 @@ def allowed_file(filename):
         and filename.rsplit(".", 1)[1].lower()
         in ALLOWED_EXTENSIONS
     )
-
-
-
-
-
-
-
-
-
 
 
 def format_money(value):
@@ -344,18 +314,6 @@ def format_money(value):
 
 
 app.jinja_env.filters["money"] = format_money
-
-
-
-
-
-
-
-
-
-
-
-
 
 # 6. DATABASE CONNECTION AND CURRENT USER / COMPANY HELPERS
 
@@ -396,13 +354,6 @@ def require_current_company():
     company = get_current_company()
 
     return user_id, company    
-
-
-
-
-
-
-
 
 
 def get_current_user_id():
@@ -479,10 +430,6 @@ def get_current_company_id():
         return None
 
     return company["id"]
-
-
-
-
 
 # 7. COMPANY LOGO ROUTE
 
@@ -565,21 +512,6 @@ def company_logo():
 
         if db:
             db.close()
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 @app.route(
     "/register",
@@ -701,18 +633,11 @@ def register():
             return redirect(
                 url_for("register")
             )
-
-        
-        
         
 
         password_hash = generate_password_hash(
             password
         )
-
-        
-        
-        
 
         cursor.execute(
             """
@@ -786,24 +711,6 @@ def register():
 
             except Exception:
                 pass
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 @app.route(
     "/login",
@@ -938,55 +845,6 @@ def login():
         "login.html"
     )
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 @app.route("/logout")
 
 
@@ -1005,13 +863,6 @@ def logout():
     return redirect(
         url_for("login")
     )
-
-
-
-
-
-
-
 
 @app.route("/company-setup", methods=["GET", "POST"])
 
@@ -1125,9 +976,7 @@ def company_setup():
     services = request.form.get(
         "services",
         ""
-    ).strip()
-
-    
+    ).strip()  
     
     
 
@@ -1166,14 +1015,7 @@ def company_setup():
 
     logo_url = None
 
-    
-    
-    
-
-    if logo and logo.filename:
-
-        
-        
+    if logo and logo.filename: 
         
 
         if not allowed_file(logo.filename):
@@ -1186,10 +1028,6 @@ def company_setup():
             return redirect(
                 url_for("company_setup")
             )
-
-        
-        
-        
 
         try:
 
@@ -1234,9 +1072,6 @@ def company_setup():
                 url_for("company_setup")
             )
 
-    
-    
-    
 
     db = None
     cursor = None
@@ -1246,10 +1081,6 @@ def company_setup():
         db = get_db_connection()
 
         cursor = db.cursor()
-
-        
-        
-        
 
         cursor.execute(
             """
@@ -1262,10 +1093,6 @@ def company_setup():
         )
 
         existing_company = cursor.fetchone()
-
-        
-        
-        
 
         if existing_company:
 
@@ -1378,9 +1205,7 @@ def company_setup():
                 )
             )
 
-        
-        
-        
+          
 
         db.commit()
 
@@ -1392,10 +1217,6 @@ def company_setup():
         return redirect(
             url_for("dashboard")
         )
-
-    
-    
-    
 
     except Exception as e:
 
@@ -1430,15 +1251,6 @@ def company_setup():
         if db:
 
             db.close()
-
-
-
-
-
-
-
-
-
 
 
 # 12. REVENUE FORECASTING CALCULATION
@@ -1560,19 +1372,6 @@ def predict_next_month_revenue(monthly_revenue):
         "confidence": confidence,
         "model": "Linear Regression"
     }
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 OTIS_TRAINING_DATA = [
     
@@ -2360,17 +2159,6 @@ def altair_business_summary(
     )
 
 
-
-
-
-
-
-
-
-
-
-
-
 def altair_response_engine(intent, business_data, analysis):
 
     
@@ -3145,32 +2933,6 @@ def altair_response_engine(intent, business_data, analysis):
 
     
     return altair_response_engine_legacy(intent, business_data, analysis)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 OTIS_APP_KNOWLEDGE = {
     "dashboard": ("Dashboard", "/", "Shows a business overview, performance indicators, forecast information, recent activity, and Otis advice when data is available."),
@@ -4088,19 +3850,6 @@ def help_support():
         user_name=session.get("user_name"),
         user_email=session.get("user_email"),
     )
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 @app.route("/")
 
@@ -5329,13 +5078,7 @@ def integrations():
         cur.close()
         db.close()
 
-
-
-
-
-
-
-
+#comming soon page for features that are not yet implemented
 @app.route("/coming-soon/<feature>", methods=["GET", "POST"])
 def coming_soon(feature):
     if "user_id" not in session:
@@ -5480,17 +5223,6 @@ def coming_soon(feature):
         feature=feature_data, feature_slug=feature,
         user_name=session.get("user_name"), user_email=session.get("user_email")
     )
-
-
-
-
-
-
-
-
-
-
-
 
 @app.route("/forecasting", methods=["GET", "POST"])
 
@@ -6011,15 +5743,6 @@ def add_customer():
     )
 
 
-
-
-
-
-
-
-
-
-
 @app.route("/customer/<int:customer_id>/history")
 
 
@@ -6214,17 +5937,6 @@ def customer_history(customer_id):
 
         if db:
             db.close()
-
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -6440,21 +6152,6 @@ def delete_customer(customer_id):
 
         if db:
             db.close()                        
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 @app.route("/invoice")
 
@@ -6699,16 +6396,6 @@ def invoice():
 
         if db:
             db.close()
-
-
-
-
-
-
-
-
-
-
 
 @app.route(
     "/invoice/create",
@@ -6995,25 +6682,6 @@ def create_invoice():
             db.close()
 
     return redirect(url_for("invoice"))
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 @app.route("/quotations/create", methods=["POST"])
 
@@ -7355,14 +7023,6 @@ def update_quotation_status(quotation_id):
     return redirect(url_for("invoice"))
 
 
-
-
-
-
-
-
-
-
 @app.route(
     "/invoice/view/<int:invoice_id>",
     methods=["GET"]
@@ -7684,15 +7344,6 @@ def delete_invoice(invoice_id):
     return redirect(url_for("invoice"))
 
 
-
-
-
-
-
-
-
-
-
 @app.route(
     "/invoice/<int:invoice_id>/remind",
     methods=["POST"]
@@ -7769,8 +7420,82 @@ def remind_invoice(invoice_id):
 
 
 
+# ==========================================
+# WHATSAPP ANALYTICS - WEBHOOK
+# ==========================================
 
+@app.route('/whatsapp/webhook', methods=['GET', 'POST'])
+def whatsapp_webhook():
 
+    # Meta webhook verification
+    if request.method == 'GET':
+
+        mode = request.args.get('hub.mode')
+        token = request.args.get('hub.verify_token')
+        challenge = request.args.get('hub.challenge')
+
+        verify_token = os.environ.get('WHATSAPP_VERIFY_TOKEN')
+
+        if mode == 'subscribe' and token and hmac.compare_digest(
+            token, verify_token or ''
+        ):
+            return challenge, 200
+
+        return 'Verification failed', 403
+
+    # Receive WhatsApp webhook events
+    if request.method == 'POST':
+
+        app_secret = os.environ.get('META_APP_SECRET')
+
+        if not app_secret:
+            return jsonify({'error': 'Webhook security not configured'}), 500
+
+        signature = request.headers.get('X-Hub-Signature-256', '')
+
+        if not signature.startswith('sha256='):
+            return jsonify({'error': 'Invalid signature'}), 403
+
+        raw_body = request.get_data()
+
+        expected_signature = 'sha256=' + hmac.new(
+            app_secret.encode('utf-8'),
+            raw_body,
+            hashlib.sha256
+        ).hexdigest()
+
+        if not hmac.compare_digest(signature, expected_signature):
+            return jsonify({'error': 'Signature verification failed'}), 403
+
+        data = request.get_json(silent=True)
+
+        if not data:
+            return jsonify({'error': 'Invalid payload'}), 400
+
+        if data.get('object') == 'whatsapp_business_account':
+
+            for entry in data.get('entry', []):
+
+                for change in entry.get('changes', []):
+
+                    field = change.get('field')
+
+                    if field == 'messages':
+                        value = change.get('value', {})
+
+                        messages = value.get('messages', [])
+                        statuses = value.get('statuses', [])
+
+                        for message in messages:
+                            print("WhatsApp incoming message event received")
+
+                        for status in statuses:
+                            print(
+                                "WhatsApp message status:",
+                                status.get('status')
+                            )
+
+        return jsonify({'success': True}), 200
 
 
 
