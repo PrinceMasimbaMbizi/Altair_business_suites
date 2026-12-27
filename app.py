@@ -13631,6 +13631,16 @@ def business_analytics():
         db = get_db_connection()
         cursor = db.cursor(dictionary=True)
 
+
+
+
+
+
+
+
+
+
+
         cursor.execute("SELECT * FROM companies WHERE user_id = %s LIMIT 1", (user_id,))
         company = cursor.fetchone()
         if not company:
@@ -13830,6 +13840,15 @@ def business_analytics():
         expense_amounts_json=json.dumps([round(float(item["amount"] or 0), 2) for item in expense_breakdown]),
         error_message=error_message,
     )
+
+
+
+
+
+
+
+
+
 
 
 
