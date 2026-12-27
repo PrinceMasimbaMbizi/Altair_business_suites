@@ -35130,9 +35130,7 @@
             margin: 0 auto;
         }
 
-        /* =====================================================
-   OTIS AI CHATBOT - NEW RESPONSIVE DESIGN
-   ===================================================== */
+
 
         #altairAIOverlay .altair-ai-window {
             width: min(1240px, 94vw) !important;
@@ -35820,6 +35818,58 @@
                 height: 280px !important;
                 min-height: 280px !important;
             }
+        }
+
+        /* =========================================
+   COMPANY LOGO DISPLAY FIX
+   Prevent oversized logos across ABS
+========================================= */
+
+        /* Sidebar company logo */
+        .sidebar .company-logo,
+        .sidebar .brand-logo,
+        .sidebar .logo img,
+        .sidebar img.company-logo,
+        .sidebar img.brand-logo {
+            width: 48px !important;
+            height: 48px !important;
+            max-width: 48px !important;
+            max-height: 48px !important;
+            min-width: 48px !important;
+            min-height: 48px !important;
+            object-fit: contain !important;
+            object-position: center !important;
+            display: block !important;
+            flex-shrink: 0 !important;
+            background: transparent !important;
+        }
+
+        /* Prevent logo containers from stretching */
+        .sidebar .company-logo-container,
+        .sidebar .brand,
+        .sidebar .brand-logo-wrapper,
+        .sidebar .logo {
+            width: auto !important;
+            max-width: 100% !important;
+            height: auto !important;
+            overflow: hidden !important;
+        }
+
+        /* Company logo in Settings */
+        .company-logo-preview img,
+        #companyLogoPreview img,
+        .logo-preview img {
+            width: 100px !important;
+            height: 100px !important;
+            max-width: 100px !important;
+            max-height: 100px !important;
+            object-fit: contain !important;
+        }
+
+        /* Prevent sidebar background images from stretching */
+        .sidebar {
+            background-size: cover !important;
+            background-position: center !important;
         }
     </style>
 </head>
@@ -47324,7 +47374,7 @@
                     });
                 });
             </script>
-           
+
 
 
             <!-- ==================== COMING SOON SECTION ==================== -->
