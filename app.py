@@ -1,42 +1,44 @@
-
 # 1. IMPORTS AND REQUIRED LIBRARIES
-import types
-
-from flask import (Flask,render_template as _flask_render_template,request,redirect,url_for,flash as _flask_flash,session,send_from_directory,abort,jsonify)
-from werkzeug.security import generate_password_hash, check_password_hash
-from werkzeug.utils import secure_filename
-from itsdangerous import URLSafeSerializer, BadSignature
-from datetime import datetime, date
-
-import mysql.connector
+import base64
+import calendar
+import hashlib
+import hmac
+import json
+import math
 import os
 import re
-import hmac
-import hashlib
-
-import requests
 import secrets
+import secrets as py_secrets
+import types
+from datetime import date, datetime, timedelta
 from urllib.parse import urlencode
-from cryptography.fernet import Fernet
-
 
 import cloudinary
 import cloudinary.uploader
-
-import json
-import math
-import calendar
-from datetime import datetime, date, timedelta
-
-import pandas as pd
+import mysql.connector
 import numpy as np
-
-from sklearn.linear_model import LinearRegression
-
+import pandas as pd
+import requests
+from cryptography.fernet import Fernet
+from flask import (
+    Flask,
+    abort,
+    flash as _flask_flash,
+    jsonify,
+    redirect,
+    render_template as _flask_render_template,
+    request,
+    send_from_directory,
+    session,
+    url_for,
+)
+from itsdangerous import BadSignature, URLSafeSerializer
 from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.linear_model import LogisticRegression
+from sklearn.linear_model import LinearRegression, LogisticRegression
 from sklearn.pipeline import Pipeline
-from flask import request, jsonify
+from werkzeug.routing import BuildError
+from werkzeug.security import check_password_hash, generate_password_hash
+from werkzeug.utils import secure_filename
 
 META_GRAPH_API_VERSION = (os.environ.get("META_GRAPH_API_VERSION", "v27.0").strip() or "v27.0")
 
@@ -14110,6 +14112,193 @@ def delete_manual_transaction(transaction_id):
         if cursor: cursor.close()
         if db: db.close()
     return redirect(url_for("transactions"))
+
+
+# ==========================================
+# PUBLIC LEGAL & META COMPLIANCE ROUTES
+# ==========================================
+
+LEGAL_EFFECTIVE_DATE = "27 December 2026"
+LEGAL_CONTACT_EMAIL = "info@skiesaltairtechnologies.com"
+PUBLIC_LEGAL_PATHS = frozenset({
+    "/privacy-policy",
+    "/data-deletion",
+    "/meta/data-deletion-callback",
+})
+
+LEGAL_PAGE_CSS = r"""
+.abs-legal-wrap{max-width:920px;margin:32px auto;padding:0 18px 48px;font-family:Inter,system-ui,-apple-system,sans-serif;color:#e8ecf8}
+.abs-legal-card{background:#121526;border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:28px;box-shadow:0 18px 48px rgba(0,0,0,.28)}
+.abs-legal-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center;margin-bottom:20px;border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:16px}
+.abs-legal-title{margin:0;font-size:clamp(1.5rem,3vw,2.1rem);font-weight:700;color:#fff}
+.abs-legal-meta{font-size:.9rem;color:#a7b1cc;margin:4px 0 0}
+.abs-legal-nav{display:flex;gap:14px;flex-wrap:wrap}
+.abs-legal-nav a{color:#7dd3fc;text-decoration:none;font-size:.92rem;font-weight:500}
+.abs-legal-nav a:hover{text-decoration:underline}
+.abs-legal-card h2{font-size:1.15rem;margin:24px 0 8px;color:#fff}
+.abs-legal-card p,.abs-legal-card li{line-height:1.65;color:#cbd5e1;font-size:.98rem}
+.abs-legal-card ul,.abs-legal-card ol{padding-left:20px;margin:8px 0}
+.abs-legal-footer{margin-top:28px;padding-top:16px;border-top:1px solid rgba(255,255,255,.08);display:flex;flex-wrap:wrap;gap:16px;font-size:.9rem;color:#94a3b8}
+.abs-legal-footer a{color:#cbd5e1;text-decoration:none}
+.abs-legal-footer a:hover{color:#fff;text-decoration:underline}
+@media(max-width:600px){.abs-legal-card{padding:20px;border-radius:14px}}
+"""
+
+
+def _safe_url_for(endpoint, **values):
+    try:
+        return url_for(endpoint, **values)
+    except BuildError:
+        return None
+
+
+def _render_legal_page(page_title, heading, body_html):
+    privacy_url = _safe_url_for("privacy_policy") or "/privacy-policy"
+    deletion_url = _safe_url_for("data_deletion") or "/data-deletion"
+    login_url = _safe_url_for("login")
+    login_link_html = f'<a href="{login_url}">Sign In</a>' if login_url else ""
+
+    html = f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{page_title} — Altair Business Suite</title>
+  <style>{LEGAL_PAGE_CSS}</style>
+</head>
+<body style="margin:0;background:#0b0d18;">
+  <main class="abs-legal-wrap">
+    <article class="abs-legal-card">
+      <div class="abs-legal-top">
+        <div>
+          <h1 class="abs-legal-title">{heading}</h1>
+          <p class="abs-legal-meta">Altair Business Suite (ABS) · Effective Date: {LEGAL_EFFECTIVE_DATE}</p>
+        </div>
+        <nav class="abs-legal-nav" aria-label="Legal navigation">
+          <a href="{privacy_url}">Privacy Policy</a>
+          <a href="{deletion_url}">Data Deletion</a>
+          {login_link_html}
+        </nav>
+      </div>
+      {body_html}
+      <footer class="abs-legal-footer">
+        <a href="{privacy_url}">Privacy Policy</a>
+        <a href="{deletion_url}">Data Deletion Instructions</a>
+        <span>Contact: {LEGAL_CONTACT_EMAIL}</span>
+      </footer>
+    </article>
+  </main>
+</body>
+</html>"""
+    return html, 200, {"Content-Type": "text/html; charset=utf-8"}
+
+
+@app.route("/privacy-policy", methods=["GET"])
+def privacy_policy():
+    deletion_url = _safe_url_for("data_deletion") or "/data-deletion"
+    body_html = f"""
+      <section>
+        <h2>1. Overview</h2>
+        <p>Altair Business Suite (ABS) is a business operations web application operated for business account management and connected workflow integrations.</p>
+      </section>
+      <section>
+        <h2>2. Information Handled</h2>
+        <ul>
+          <li><strong>Account & Profile Records:</strong> Information submitted when creating or maintaining an account and company profile.</li>
+          <li><strong>Operational Records:</strong> Business data entered into enabled ABS modules (such as customers, billing records, inventory, expenses, or support items, where active in your deployment).</li>
+          <li><strong>Integration Metadata:</strong> Identifiers and status metadata from connected third-party platforms only when explicitly authorized by a user.</li>
+        </ul>
+      </section>
+      <section>
+        <h2>3. Hosting, Storage & Security</h2>
+        <p>Hosting, database storage, token handling, and optional third-party APIs depend on the environment variables and infrastructure configured for your deployment. Statements in this policy reflect active configuration rather than unverified external audits or certifications.</p>
+      </section>
+      <section>
+        <h2>4. Meta Platform Integrations</h2>
+        <p>Where Facebook, Instagram, or WhatsApp Business features are enabled, ABS accesses data only within user-granted permissions. Data deletion instructions are available on the <a href="{deletion_url}" style="color:#7dd3fc;">Data Deletion Instructions</a> page.</p>
+      </section>
+      <section>
+        <h2>5. Retention & Contact</h2>
+        <p>Data is retained while needed to operate the service or satisfy legal obligations. For privacy or deletion requests, contact <strong>{LEGAL_CONTACT_EMAIL}</strong>.</p>
+      </section>
+    """
+    return _render_legal_page("Privacy Policy", "Privacy Policy", body_html)
+
+
+@app.route("/data-deletion", methods=["GET"])
+def data_deletion():
+    code = request.args.get("code", "").strip()
+    status_html = ""
+    if code:
+        safe_code = "".join(ch for ch in code if ch.isalnum() or ch in ("-", "_"))[:64]
+        status_html = (
+            f'<p><strong>Deletion Request Reference:</strong> <code>{safe_code}</code>. '
+            f'If you need an update, contact <strong>{LEGAL_CONTACT_EMAIL}</strong> with this code.</p>'
+        )
+
+    body_html = f"""
+      {status_html}
+      <section>
+        <h2>1. Account & Application Data Deletion</h2>
+        <p>To request deletion of your ABS account and associated records, email <strong>{LEGAL_CONTACT_EMAIL}</strong> from your registered address with the subject <code>ABS Account Deletion Request</code> and include your organization name.</p>
+      </section>
+      <section>
+        <h2>2. Meta (Facebook / Instagram) Data Deletion</h2>
+        <ol>
+          <li>Disconnect the integration inside ABS if an active disconnect control is available.</li>
+          <li>Remove Altair Business Suite in your Meta account settings under <strong>Settings & Privacy → Settings → Business Integrations</strong>.</li>
+          <li>Email <strong>{LEGAL_CONTACT_EMAIL}</strong> with the subject <code>Meta Data Deletion Request</code> and any relevant Page or account identifiers.</li>
+        </ol>
+      </section>
+      <section>
+        <h2>3. Statutory Retention</h2>
+        <p>Records required for tax, accounting, security, or legal compliance may be retained as required by law.</p>
+      </section>
+    """
+    return _render_legal_page("Data Deletion Instructions", "Data Deletion Instructions", body_html)
+
+
+def _b64url_decode(segment):
+    padded = segment + "=" * ((4 - len(segment) % 4) % 4)
+    return base64.urlsafe_b64decode(padded.encode("ascii"))
+
+
+def _verify_meta_signed_request(signed_request, app_secret):
+    if not signed_request or "." not in signed_request:
+        return None
+    encoded_sig, payload = signed_request.split(".", 1)
+    try:
+        sig = _b64url_decode(encoded_sig)
+        expected_sig = hmac.new(
+            app_secret.encode("utf-8"),
+            payload.encode("ascii"),
+            hashlib.sha256,
+        ).digest()
+        if not hmac.compare_digest(sig, expected_sig):
+            return None
+        data = json.loads(_b64url_decode(payload).decode("utf-8"))
+        return data if isinstance(data, dict) else None
+    except Exception:
+        return None
+
+
+@app.route("/meta/data-deletion-callback", methods=["POST"])
+def meta_data_deletion_callback():
+    app_secret = os.environ.get("META_APP_SECRET", "").strip()
+    if not app_secret:
+        return jsonify({"error": "META_APP_SECRET is not configured"}), 503
+
+    signed_request = (request.form.get("signed_request") or "").strip()
+    payload = _verify_meta_signed_request(signed_request, app_secret)
+    if payload is None:
+        return jsonify({"error": "Invalid signed_request signature"}), 400
+
+    confirmation_code = py_secrets.token_hex(8)
+    status_url = url_for("data_deletion", code=confirmation_code, _external=True)
+    return jsonify({
+        "url": status_url,
+        "confirmation_code": confirmation_code,
+    }), 200
 
 
 
