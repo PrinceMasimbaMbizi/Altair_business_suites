@@ -1,7 +1,6 @@
-{# Facebook Analytics template extracted from the latest ABS source. #}
-                {% if active_view == 'facebook_analytics' %}
-
-                <div class="fb-analytics-page">
+{% extends "base.html" %}
+{% block content %}
+<div class="fb-analytics-page">
 
                     <div class="fb-analytics-header">
 
@@ -868,90 +867,4 @@
                         flex-shrink: 0;
                     }
                 </style>
-
-                {% endif %}
-
-                {% if active_view == 'facebook_analytics' and facebook_insights and facebook_insights.available %}
-
-                <div id="facebookChartData" data-labels="{{ facebook_insights.labels|join('|') }}"
-                    data-reach="{{ facebook_insights.reach|join('|') }}"
-                    data-engagement="{{ facebook_insights.engagement|join('|') }}"
-                    data-follows="{{ facebook_insights.follows|join('|') }}" hidden>
-                </div>
-
-                <script>
-                    (function () {
-                        const source = document.getElementById('facebookChartData');
-                        const canvas = document.getElementById('facebookInsightsChart');
-
-                        if (!source || !canvas || typeof Chart === 'undefined') return;
-
-                        const parseValues = value => value ? value.split('|') : [];
-                        const parseNumbers = value => parseValues(value).map(Number);
-
-                        new Chart(canvas, {
-                            type: 'line',
-                            data: {
-                                labels: parseValues(source.dataset.labels),
-                                datasets: [
-                                    {
-                                        label: 'Page impressions',
-                                        data: parseNumbers(source.dataset.reach),
-                                        borderColor: '#38bdf8',
-                                        backgroundColor: 'rgba(56,189,248,.12)',
-                                        fill: true,
-                                        tension: .35,
-                                        borderWidth: 2.5
-                                    },
-                                    {
-                                        label: 'Post engagements',
-                                        data: parseNumbers(source.dataset.engagement),
-                                        borderColor: '#a78bfa',
-                                        backgroundColor: 'rgba(167,139,250,.08)',
-                                        fill: false,
-                                        tension: .35,
-                                        borderWidth: 2.5
-                                    },
-                                    {
-                                        label: 'Follows',
-                                        data: parseNumbers(source.dataset.follows),
-                                        borderColor: '#34d399',
-                                        backgroundColor: 'rgba(52,211,153,.08)',
-                                        fill: false,
-                                        tension: .35,
-                                        borderWidth: 2.5
-                                    }
-                                ]
-                            },
-                            options: {
-                                responsive: true,
-                                plugins: {
-                                    legend: {
-                                        position: 'bottom',
-                                        labels: {
-                                            color: '#cbd5e1',
-                                            usePointStyle: true,
-                                            boxWidth: 8
-                                        }
-                                    }
-                                },
-                                interaction: {
-                                    mode: 'index',
-                                    intersect: false
-                                },
-                                scales: {
-                                    x: {
-                                        ticks: { color: '#94a3b8' },
-                                        grid: { display: false }
-                                    },
-                                    y: {
-                                        beginAtZero: true,
-                                        ticks: { color: '#94a3b8' },
-                                        grid: { color: 'rgba(148,163,184,.12)' }
-                                    }
-                                }
-                            }
-                        });
-                    })();
-                </script>
-                {% endif %}
+{% endblock %}

@@ -1,5 +1,6 @@
-                {% if active_view == 'notifications' %}
-                <section class="unified-view abs-module" id="view-notifications">
+{% extends "base.html" %}
+{% block content %}
+<section class="unified-view abs-module" id="view-notifications">
                     <style>
                         .abs-module {
                             max-width: 1200px;
@@ -229,4 +230,5 @@
                         </div>{% else %}<div class="abs-empty">You're all caught up. New invoice and loan reminders will
                             appear here.</div>{% endfor %}
                     </div>
-                </section>{% endif %}
+                </section>
+{% endblock %}

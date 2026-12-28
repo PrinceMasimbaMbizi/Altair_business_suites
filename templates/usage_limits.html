@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="unified-view module-coming-soon">
+                    <div class="coming-topbar">
+                        <div class="coming-heading-copy">
+                            <h1>{{ feature.icon if feature else '✨' }} {{ feature.title if feature else 'Feature' }}
+                            </h1>
+                            <p>{{ feature.description if feature else 'This feature is being prepared.' }}</p>
+                        </div><a class="coming-back" href="{{ url_for('dashboard') }}">← Back to Dashboard</a>
+                    </div>
+
+                    <!-- ==================== PLACEHOLDER CONTENT — FEATURE COMING SOON ==================== -->
+                    <section class="coming-card">
+                        <div class="coming-icon">{{ feature.icon if feature else '🚧' }}</div><span
+                            class="coming-pill">Service Under Construction</span>
+                        <h2>We're building this workspace</h2>
+                        <p>Our team is working on this feature. Please check back soon.</p><a
+                            href="{{ url_for('dashboard') }}" class="coming-primary">Return to Dashboard</a>
+                    </section>
+                </section>
+{% endblock %}

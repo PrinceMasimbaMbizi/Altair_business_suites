@@ -83,51 +83,9 @@ app.config.update(
 
 
 
-_TEMPLATE_VIEW_MAP = {
-    "dashboard.html": "dashboard",
-    "customer.html": "customer",
-    "invoice.html": "invoice",
-    "invoice_view.html": "invoice_view",
-    "view_quotation.html": "quotation_view",
-    "items.html": "items",
-    "transactions.html": "transactions",
-    "ai_leads.html": "ai_leads",
-    "business_analytics.html": "business_analytics",
-    "settings.html": "settings",
-    "security.html": "security",
-    "help_support.html": "help_support",
-    "company_setup.html": "company_setup",
-    "login.html": "login",
-    "register.html": "register",
-    "forecasting.html": "forecasting",
-    "employees_team.html": "employees_team",
-    "documents_reports.html": "documents_reports",
-    "billing_payments.html": "billing_payments",
-    "billing_history.html": "billing_history",
-    "integrations.html": "integrations",
-    "subscription_plans.html": "coming_soon",
-    "usage_limits.html": "coming_soon",
-    "notifications.html": "notifications",
-}
-
 def render_template(template_name, **context):
-    """Render all app screens through the single index.html frontend."""
-    name = str(template_name or "")
-    if name == "index.html":
-        context.setdefault("active_view", request.args.get("view", "dashboard"))
-        return _flask_render_template("index.html", **context)
-
-    
-    
-    if name in ("login.html", "register.html"):
-        return _flask_render_template(name, **context)
-
-    view = _TEMPLATE_VIEW_MAP.get(name)
-    if view:
-        context["active_view"] = view
-        return _flask_render_template("index.html", **context)
-    
-    return _flask_render_template(name, **context)
+    """Render each screen using its own template file."""
+    return _flask_render_template(template_name, **context)
 
 
 
@@ -4688,7 +4646,7 @@ def facebook_analytics():
                 selected_page = next((page for page in facebook_pages if page["is_selected"]), None)
 
         return _flask_render_template(
-            "index.html", active_view="facebook_analytics", company=company,
+            "facebook_analytics.html", company=company,
             facebook_pages=facebook_pages, selected_facebook_page=selected_page,
             facebook_insights=facebook_insights, facebook_sync_error=facebook_sync_error,
             user_name=session.get("user_name"), user_email=session.get("user_email")
@@ -4986,8 +4944,7 @@ def employees_team():
         tasks = cur.fetchall()
 
         return _flask_render_template(
-            "index.html",
-            active_view="employees_team",
+            "employees_team.html",
             company=company,
             employees=employees,
             tasks=tasks,
@@ -5063,7 +5020,7 @@ def documents_reports():
         cur.execute("SELECT * FROM abs_documents WHERE user_id=%s AND company_id=%s ORDER BY created_at DESC",
                     (session["user_id"],company["id"]))
         documents = cur.fetchall()
-        return _flask_render_template("index.html", active_view="documents_reports",
+        return _flask_render_template("documents_reports.html",
             company=company, documents=documents, user_name=session.get("user_name"),
             user_email=session.get("user_email"))
     finally:
@@ -5175,7 +5132,7 @@ def notifications():
             (session["user_id"],company["id"]))
         notification_rows = cur.fetchall()
         unread_count = sum(1 for n in notification_rows if not n["is_read"])
-        return _flask_render_template("index.html", active_view="notifications",
+        return _flask_render_template("notifications.html",
             company=company, notifications=notification_rows, unread_count=unread_count,
             user_name=session.get("user_name"), user_email=session.get("user_email"))
     finally:
@@ -5221,7 +5178,7 @@ def integrations():
         cur.execute("SELECT * FROM abs_integrations WHERE user_id=%s AND company_id=%s ORDER BY created_at DESC",
                     (session["user_id"],company["id"]))
         integration_rows = cur.fetchall()
-        return _flask_render_template("index.html", active_view="integrations",
+        return _flask_render_template("integrations.html",
             company=company, integrations=integration_rows, user_name=session.get("user_name"),
             user_email=session.get("user_email"))
     finally:
@@ -5343,7 +5300,7 @@ def coming_soon(feature):
                     {"label": "Leads", "count": leads_count, "icon": "🎯"},
                 ]
 
-            return _flask_render_template("index.html", **context)
+            return _flask_render_template("coming_soon.html", **context)
         finally:
             cur.close()
             db.close()
@@ -5369,7 +5326,7 @@ def coming_soon(feature):
     if response:
         return response
     return _flask_render_template(
-        "index.html", active_view="coming_soon", company=company,
+        "coming_soon.html", company=company,
         feature=feature_data, feature_slug=feature,
         user_name=session.get("user_name"), user_email=session.get("user_email")
     )
@@ -5536,7 +5493,7 @@ def forecasting():
     total_expenses = round(sum(expense_history), 2)
 
     return _flask_render_template(
-        "index.html", active_view="forecasting", company=company,
+        "forecasting.html", company=company,
         user_name=session.get("user_name"), user_email=session.get("user_email"),
         period=period, revenue_change=revenue_change, expense_change=expense_change,
         forecast_revenue_total=forecast_revenue_total,
@@ -7951,8 +7908,7 @@ def whatsapp_analytics():
         whatsapp_events = cur.fetchall()
 
         return _flask_render_template(
-            "index.html",
-            active_view="whatsapp_analytics",
+            "whatsapp_analytics.html",
             company=company,
             whatsapp_accounts=whatsapp_accounts,
             selected_whatsapp_account=selected_whatsapp_account,
@@ -11734,8 +11690,7 @@ def ai_leads():
         
 
         return render_template(
-            "index.html",
-            active_view="ai_leads",
+            "ai_leads.html",
             company=company,
             leads=leads,
             total_leads=total_leads,
@@ -12066,8 +12021,7 @@ def update_lead_status(lead_id):
         stats = cursor.fetchone()
 
         return render_template(
-            "index.html",
-            active_view="ai_leads",
+            "ai_leads.html",
             company=company,
             leads=leads,
             total_leads=stats["total_leads"],
@@ -13020,8 +12974,7 @@ def search_ai_leads():
 
     return render_template(
 
-        "index.html",
-        active_view="ai_leads",
+        "ai_leads.html",
 
         company=get_company_for_user(
             user_id
