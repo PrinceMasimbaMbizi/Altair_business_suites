@@ -36063,7 +36063,8 @@
                 class="nav-item {% if request.endpoint == 'settings' %}active{% endif %}" title="Settings">
                 <span class="nav-icon">⚙️</span><span>Settings</span>
             </a>
-            <a href="{{ url_for('settings') }}" class="nav-item" title="Security">
+            <a href="{{ url_for('security') }}"
+                class="nav-item {% if request.endpoint == 'security' %}active{% endif %}" title="Security">
                 <span class="nav-icon">🔐</span><span>Security</span>
             </a>
             <a href="{{ url_for('help_support') }}"
@@ -36076,6 +36077,7 @@
         </aside>{% endif %}
         <main class="main {% if active_view in ['login', 'register', 'company_setup'] %}auth-main{% endif %}"
             id="mainContent">
+            {% if active_view == 'security' %}{% include 'security.html' %}{% endif %}
             <!-- ==================== DASHBOARD SECTION ==================== -->
             {% if active_view == 'dashboard' %}<section class="unified-view dashboard-unified-view" id="view-dashboard">
 

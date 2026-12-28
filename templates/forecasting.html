@@ -1,0 +1,358 @@
+{# Forecasting page extracted from the uploaded ABS source. #}
+                {% if active_view == 'forecasting' %}<section class="unified-view module-forecasting"
+                    id="view-forecasting">
+                    <div class="topbar">
+                        <div class="welcome">
+                            <h1>🔮 Forecasting Centre</h1>
+                            <p>Explore trends, plan ahead, and test possible business scenarios.</p>
+                        </div>
+                        <div class="top-actions">
+                            <div class="profile">
+                                <div class="avatar">{{ user_name[0]|upper if user_name else 'U' }}</div>
+                                <div><strong style="font-size:12px;">{{ user_name }}</strong><small>Business
+                                        Forecasting</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}<div class="flash-wrap">{% for category, message in messages %}<div
+                            class="flash {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+                    {% endwith %}
+
+                    <!-- ==================== FORECASTING SUBSECTION — OVERVIEW ==================== -->
+                    <section class="forecast-hero">
+                        <div><span class="eyebrow">ALTAIR BUSINESS INTELLIGENCE</span>
+                            <h2>See what may come next.</h2>
+                            <p>Forecasts are estimates based on recorded paid invoices and expenses—not guarantees.</p>
+                        </div>
+                        <form method="get" action="{{ url_for('forecasting') }}" class="period-form"><label
+                                for="period">Forecast period</label><select name="period" id="period">
+                                <option value="3" {% if period==3 %}selected{% endif %}>Next 3 months</option>
+                                <option value="6" {% if period==6 %}selected{% endif %}>Next 6 months</option>
+                                <option value="12" {% if period==12 %}selected{% endif %}>Next 12 months</option>
+                            </select><button type="submit" class="btn-primary">Generate forecast</button></form>
+                    </section>
+
+                    <div class="forecast-cards">
+                        <article class="forecast-card">
+                            <div class="card-label">Projected revenue</div>
+                            <div class="card-icon">📈</div>
+                            <h3>{{ forecast_revenue_total|money }}</h3>
+                            <p>Paid-invoice revenue estimate over {{ period }} months</p>
+                        </article>
+                        <article class="forecast-card">
+                            <div class="card-label">Projected expenses</div>
+                            <div class="card-icon">💸</div>
+                            <h3>{{ forecast_expense_total|money }}</h3>
+                            <p>Estimated recorded expenses over {{ period }} months</p>
+                        </article>
+                        <article class="forecast-card">
+                            <div class="card-label">Projected net difference</div>
+                            <div class="card-icon">⚖️</div>
+                            <h3 class="{% if forecast_net_total < 0 %}negative{% else %}positive{% endif %}">{{
+                                forecast_net_total|money }}</h3>
+                            <p>Projected revenue minus recorded expenses; not formal net profit</p>
+                        </article>
+                        <article class="forecast-card">
+                            <div class="card-label">Unpaid invoices</div>
+                            <div class="card-icon">🧾</div>
+                            <h3>{{ outstanding|money }}</h3>
+                            <p>Outstanding amount, including pending and overdue invoices</p>
+                        </article>
+                    </div>
+
+                    <!-- ==================== CONTENT PANEL ==================== -->
+                    <section class="panel forecast-chart-panel">
+                        <div class="panel-heading">
+                            <div>
+                                <h2>Actual vs forecast</h2>
+                                <p>Monthly history and projected trend</p>
+                            </div><span class="status-pill">{{ data_quality }}</span>
+                        </div>
+                        <div class="chart-box"><canvas id="forecastChart"
+                                data-chart-labels="{{ chart_labels|join('~')|e }}"
+                                data-revenue-history="{{ revenue_chart|join(',')|e }}"
+                                data-expense-history="{{ expense_chart|join(',')|e }}"
+                                data-revenue-forecast="{{ forecast_revenue_chart|join(',')|e }}"
+                                data-expense-forecast="{{ forecast_expense_chart|join(',')|e }}"
+                                aria-label="Actual and forecast revenue and expenses chart"></canvas></div>
+                    </section>
+
+                    <div class="two-col">
+                        <!-- ==================== CONTENT PANEL ==================== -->
+                        <section class="panel">
+                            <div class="panel-heading">
+                                <div>
+                                    <h2>🧠 Altair forecasting insights</h2>
+                                    <p>What the current estimates suggest</p>
+                                </div>
+                            </div>
+                            <div class="insight-list">{% for insight in insights %}<div class="insight-item">
+                                    <span>✦</span>
+                                    <p>{{ insight }}</p>
+                                </div>{% endfor %}</div>
+                            <div class="data-note"><strong>Data note:</strong> {{ data_note }}</div>
+                        </section>
+                        <!-- ==================== CONTENT PANEL ==================== -->
+                        <section class="panel">
+                            <div class="panel-heading">
+                                <div>
+                                    <h2>📌 Current business data</h2>
+                                    <p>Values retrieved from your account</p>
+                                </div>
+                            </div>
+                            <div class="metric-row"><span>Paid-invoice revenue (12 months)</span><strong>{{
+                                    total_paid|money
+                                    }}</strong>
+                            </div>
+                            <div class="metric-row"><span>Recorded expenses (12 months)</span><strong>{{
+                                    total_expenses|money
+                                    }}</strong></div>
+                            <div class="metric-row"><span>Overdue invoices</span><strong
+                                    class="{% if overdue > 0 %}negative{% endif %}">{{ overdue|money }}</strong></div>
+                            <div class="metric-row"><span>Months with recorded activity</span><strong>{{ data_months }}
+                                    /
+                                    12</strong></div>
+                            <p class="small-muted">Revenue method: {{ revenue_method }}.<br>Expense method: {{
+                                expense_method
+                                }}.</p>
+                        </section>
+                    </div>
+
+                    <!-- ==================== CONTENT PANEL ==================== -->
+                    <section class="panel scenario-panel">
+                        <div class="panel-heading">
+                            <div>
+                                <h2>🧪 What-if scenario simulator</h2>
+                                <p>Test assumptions without changing your saved business records.</p>
+                            </div>
+                        </div>
+                        <form method="post" action="{{ url_for('forecasting') }}" class="scenario-form">
+                            <input type="hidden" name="period" value="{{ period }}">
+                            <div class="scenario-field"><label for="revenue_change">Revenue change <strong
+                                        id="revenueValue">{{
+                                        revenue_change|int }}%</strong></label><input type="range" min="-50" max="100"
+                                    step="5" id="revenue_change" name="revenue_change" value="{{ revenue_change|int }}"
+                                    oninput="document.getElementById('revenueValue').textContent=this.value+'%'" /><small>Example:
+                                    15 means revenue is 15% higher than the baseline forecast.</small></div>
+                            <div class="scenario-field"><label for="expense_change">Expense change <strong
+                                        id="expenseValue">{{
+                                        expense_change|int }}%</strong></label><input type="range" min="-50" max="100"
+                                    step="5" id="expense_change" name="expense_change" value="{{ expense_change|int }}"
+                                    oninput="document.getElementById('expenseValue').textContent=this.value+'%'" /><small>Example:
+                                    10 means expenses are 10% higher than the baseline forecast.</small></div>
+                            <button type="submit" class="btn-primary">Simulate scenario</button><a class="btn-secondary"
+                                href="{{ url_for('forecasting', period=period) }}">Reset scenario</a>
+                        </form>
+                        <div class="scenario-result">
+                            <div><span>Scenario revenue</span><strong>{{ forecast_revenue_total|money }}</strong></div>
+                            <div><span>Scenario expenses</span><strong>{{ forecast_expense_total|money }}</strong></div>
+                            <div><span>Net difference</span><strong
+                                    class="{% if forecast_net_total < 0 %}negative{% else %}positive{% endif %}">{{
+                                    forecast_net_total|money }}</strong></div>
+                        </div>
+                    </section>
+                    <p class="forecast-disclaimer">Forecasts are planning estimates only. This page uses paid invoices
+                        as a
+                        revenue proxy and recorded expenses as costs. It does not yet model payment timing, tax,
+                        inventory
+                        demand, seasonality, or formal accounting profit.</p>
+                </section>{% endif %}
+
+    {% if active_view == 'forecasting' %}
+    <!-- JAVASCRIPT PART 16: Workspace page actions and integration notices. -->
+    <script>
+
+        const ctx = document.getElementById('forecastChart');
+        const chartData = ctx ? ctx.dataset : {};
+        const forecastLabels = (chartData.chartLabels || '').split('~').filter(Boolean);
+        const parseSeries = (value) => (value || '').split(',').map(v => v.trim() === '' ? null : Number(v));
+        const revenueHistory = parseSeries(chartData.revenueHistory);
+        const expenseHistory = parseSeries(chartData.expenseHistory);
+        const revenueForecast = parseSeries(chartData.revenueForecast);
+        const expenseForecast = parseSeries(chartData.expenseForecast);
+        if (ctx && window.Chart) {
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: forecastLabels, datasets: [
+                        { label: 'Actual paid-invoice revenue', data: revenueHistory, borderColor: '#00a6c7', backgroundColor: 'rgba(0,166,199,.10)', borderWidth: 2, tension: .3, spanGaps: false },
+                        { label: 'Actual expenses', data: expenseHistory, borderColor: '#f97316', backgroundColor: 'rgba(249,115,22,.08)', borderWidth: 2, tension: .3, spanGaps: false },
+                        { label: 'Revenue forecast', data: revenueForecast, borderColor: '#8b5cf6', borderDash: [7, 5], borderWidth: 3, tension: .3, pointRadius: 3, spanGaps: false },
+                        { label: 'Expense forecast', data: expenseForecast, borderColor: '#db2777', borderDash: [7, 5], borderWidth: 3, tension: .3, pointRadius: 3, spanGaps: false }
+                    ]
+                },
+
+<style>
+        .module-forecasting {
+            max-width: 1320px !important;
+        }
+
+        .module-forecasting .forecast-hero {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 22px;
+            padding: 27px;
+            border-radius: 21px;
+            background: linear-gradient(120deg, #19152e, #30235a 60%, #17485a);
+            color: #fff;
+            box-shadow: 0 14px 35px rgba(35, 25, 75, .14);
+        }
+
+        .module-forecasting .forecast-hero h2 {
+            font-size: 27px;
+            margin: 8px 0;
+        }
+
+        .module-forecasting .forecast-hero p {
+            color: #d0cce2;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        .module-forecasting .forecast-cards {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .module-forecasting .forecast-card,
+        .module-forecasting .panel {
+            border: 1px solid var(--altair-line, #e7e8f1);
+            border-radius: 18px;
+            background: var(--altair-surface, #fff);
+            box-shadow: 0 8px 25px rgba(25, 25, 50, .05);
+        }
+
+        .module-forecasting .forecast-card {
+            position: relative;
+            padding: 19px;
+        }
+
+        .module-forecasting .forecast-card h3 {
+            font-size: 23px;
+            margin: 15px 0 7px;
+            overflow-wrap: anywhere;
+        }
+
+        .module-forecasting .forecast-card p,
+        .module-forecasting .panel p {
+            color: var(--altair-muted, #77788a);
+            font-size: 11px;
+            line-height: 1.6;
+        }
+
+        .module-forecasting .chart-box {
+            height: 350px;
+            padding: 12px;
+        }
+
+        .module-forecasting .panel {
+            padding: 22px;
+            margin-bottom: 18px;
+        }
+
+        .module-forecasting .two-col {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .module-forecasting .metric-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 13px 0;
+            border-bottom: 1px solid var(--altair-line, #eee);
+            font-size: 12px;
+        }
+
+        .module-forecasting .scenario-result {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .module-forecasting .scenario-result>div {
+            display: grid;
+            gap: 7px;
+            padding: 15px;
+            border-radius: 13px;
+            background: rgba(139, 92, 246, .07);
+        }
+
+        .module-forecasting .scenario-result span {
+            color: var(--altair-muted, #77788a);
+            font-size: 10px;
+        }
+
+        .module-forecasting .scenario-result strong {
+            font-size: 17px;
+        }
+
+        .module-forecasting .forecast-disclaimer {
+            margin: 14px 0;
+            color: var(--altair-muted, #77788a);
+            font-size: 10px;
+            .module-forecasting .forecast-cards {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .billing-form-panel {
+                grid-template-columns: 1fr;
+            }
+
+            #altairAIOverlay .altair-ai-body {
+                grid-template-columns: minmax(0, 1fr) !important;
+            }
+
+            #altairAIOverlay .altair-ai-side {
+                display: none !important;
+            }
+        }
+
+        @media(max-width:700px) {
+            .nav-item.active::after {
+                display: none !important;
+            }
+        }
+
+        @media(max-width:650px) {
+            .abs-head {
+                padding: 18px !important;
+            }
+
+            .billing-hero {
+                display: grid;
+                padding: 22px;
+            }
+
+            .billing-current {
+                min-width: 0;
+            }
+
+            .billing-plan-grid,
+            .billing-summary-grid,
+            .usage-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .module-forecasting .forecast-hero {
+                display: grid;
+            }
+
+            .module-forecasting .forecast-cards,
+            .module-forecasting .two-col,
+            .module-forecasting .scenario-result {
+                grid-template-columns: 1fr;
+            }
+
+            .module-forecasting .chart-box {
+                height: 270px;
+            }
+</style>

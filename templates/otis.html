@@ -1,0 +1,2854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Otis | Altair Business Suite</title>
+    <style>
+        body { margin: 0; font-family: Arial, sans-serif; }
+    </style>
+    <style id="altair-workspace-theme-styles">
+        :root {
+            --altair-accent: #7c3aed;
+            --altair-accent-rgb: 124, 58, 237;
+            --altair-page: #f5f6fa;
+            --altair-surface: #fff;
+            --altair-text: #171722;
+            --altair-muted: #777789;
+            --altair-line: #e7e8f0;
+            --altair-shadow: 0 10px 30px rgba(16, 24, 40, .06)
+        }
+
+        html[data-accent="cyan"] {
+            --altair-accent: #00a6c7;
+            --altair-accent-rgb: 0, 166, 199
+        }
+
+        html[data-accent="blue"] {
+            --altair-accent: #2563eb;
+            --altair-accent-rgb: 37, 99, 235
+        }
+
+        html[data-accent="pink"] {
+            --altair-accent: #db2777;
+            --altair-accent-rgb: 219, 39, 119
+        }
+
+        html[data-theme="light"] body {
+            background: var(--altair-page) !important;
+            color: var(--altair-text) !important
+        }
+
+        html[data-theme="light"] .module-transactions {
+            color: var(--altair-text) !important
+        }
+
+        html[data-theme="light"] .module-transactions .card,
+        html[data-theme="light"] .module-transactions .panel {
+            background: var(--altair-surface) !important;
+            background-image: none !important;
+            color: var(--altair-text) !important;
+            border: 1px solid var(--altair-line) !important;
+            box-shadow: var(--altair-shadow) !important
+        }
+
+        html[data-theme="light"] .module-transactions h1,
+        html[data-theme="light"] .module-transactions h2,
+        html[data-theme="light"] .module-transactions h3,
+        html[data-theme="light"] .module-transactions .card-head,
+        html[data-theme="light"] .module-transactions .panel-head {
+            color: var(--altair-text) !important
+        }
+
+        html[data-theme="light"] .module-transactions .card-note,
+        html[data-theme="light"] .module-transactions .subtitle,
+        html[data-theme="light"] .module-transactions .panel-head p {
+            color: var(--altair-muted) !important
+        }
+
+        html[data-theme="light"] .module-transactions input,
+        html[data-theme="light"] .module-transactions select,
+        html[data-theme="light"] .module-transactions textarea {
+            background: #fff !important;
+            color: #171722 !important;
+            border: 1px solid #dfe2eb !important
+        }
+
+        html[data-theme="light"] .module-transactions table th {
+            background: #f7f8fc !important;
+            color: #62677a !important
+        }
+
+        html[data-theme="light"] .module-transactions table td {
+            border-color: #eceef4 !important;
+            color: #252638 !important
+        }
+
+        html[data-theme="dark"] {
+            color-scheme: dark;
+            --altair-page: #0b0d17;
+            --altair-surface: #141827;
+            --altair-text: #f2f4ff;
+            --altair-muted: #a1a8c0;
+            --altair-line: rgba(255, 255, 255, .10);
+            --altair-shadow: 0 14px 36px rgba(0, 0, 0, .20)
+        }
+
+        html[data-theme="dark"] body {
+            background: radial-gradient(ellipse at top right, rgba(var(--altair-accent-rgb), .10), transparent 42%), var(--altair-page) !important;
+            color: var(--altair-text) !important
+        }
+
+        html[data-theme="dark"] .main,
+        html[data-theme="dark"] main#mainContent {
+            background: transparent !important;
+            color: var(--altair-text) !important
+        }
+
+        html[data-theme="dark"] .card,
+        html[data-theme="dark"] .panel,
+        html[data-theme="dark"] .stat-card,
+        html[data-theme="dark"] .settings-card,
+        html[data-theme="dark"] .section-card,
+        html[data-theme="dark"] .money-card,
+        html[data-theme="dark"] .forecast-card,
+        html[data-theme="dark"] .coming-card,
+        html[data-theme="dark"] .help-card {
+            background: var(--altair-surface) !important;
+            background-image: none !important;
+            color: var(--altair-text) !important;
+            border-color: var(--altair-line) !important;
+            box-shadow: var(--altair-shadow) !important
+        }
+
+        html[data-theme="dark"] h1,
+        html[data-theme="dark"] h2,
+        html[data-theme="dark"] h3,
+        html[data-theme="dark"] h4,
+        html[data-theme="dark"] .page-title,
+        html[data-theme="dark"] .section-heading,
+        html[data-theme="dark"] .card-header h3,
+        html[data-theme="dark"] .welcome h1 {
+            color: var(--altair-text)
+        }
+
+        html[data-theme="dark"] p,
+        html[data-theme="dark"] label,
+        html[data-theme="dark"] .subtitle,
+        html[data-theme="dark"] .page-subtitle,
+        html[data-theme="dark"] .section-description,
+        html[data-theme="dark"] .muted,
+        html[data-theme="dark"] .card-note,
+        html[data-theme="dark"] .small-muted {
+            color: var(--altair-muted)
+        }
+
+        html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
+        html[data-theme="dark"] select,
+        html[data-theme="dark"] textarea {
+            background: #0e1220 !important;
+            color: #f2f4ff !important;
+            border-color: var(--altair-line) !important
+        }
+
+        html[data-theme="dark"] table th {
+            background: #171c2d !important;
+            color: #b9c2dc !important
+        }
+
+        html[data-theme="dark"] table td {
+            border-color: var(--altair-line) !important;
+            color: #e8ebf7
+        }
+
+        html[data-theme="dark"] .module-transactions .card,
+        html[data-theme="dark"] .module-transactions .panel {
+            background: var(--altair-surface) !important;
+            background-image: none !important;
+            color: var(--altair-text) !important;
+            border-color: var(--altair-line) !important
+        }
+
+        html[data-theme="dark"] .nav-item.active,
+        html[data-theme="dark"] .nav-item:hover {
+            border-left-color: var(--altair-accent) !important
+        }
+
+        html[data-theme="light"] .nav-item.active,
+        html[data-theme="light"] .nav-item:hover {
+            border-left-color: var(--altair-accent) !important
+        }
+
+        html[data-accent] .btn-primary,
+        html[data-accent] .save-btn,
+        html[data-accent] .coming-primary,
+        html[data-accent] .ai-btn {
+            background: linear-gradient(100deg, var(--altair-accent), rgba(var(--altair-accent-rgb), .78)) !important
+        }
+
+        .theme-options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px
+        }
+
+        .theme-choice {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 10px 13px;
+            border: 1px solid var(--altair-line, #e7e8f0);
+            border-radius: 11px;
+            background: var(--altair-surface, #fff);
+            color: var(--altair-text, #171722);
+            font: 600 12px Inter, system-ui, sans-serif;
+            cursor: pointer;
+            transition: transform .18s, border-color .18s, background .18s
+        }
+
+        .theme-choice:hover {
+            transform: translateY(-1px)
+        }
+
+        .theme-choice[aria-pressed="true"] {
+            border-color: var(--altair-accent) !important;
+            box-shadow: 0 0 0 3px rgba(var(--altair-accent-rgb), .12);
+            background: rgba(var(--altair-accent-rgb), .08)
+        }
+
+        .appearance-setting-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+            padding: 16px 0;
+            border-bottom: 1px solid var(--altair-line, #e7e8f0)
+        }
+
+        .appearance-setting-row:last-of-type {
+            border-bottom: 0
+        }
+
+        .appearance-setting-copy {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            min-width: 0
+        }
+
+        .appearance-setting-copy strong {
+            font-size: 13px;
+            color: var(--altair-text, #171722)
+        }
+
+        .appearance-setting-copy span {
+            font-size: 12px;
+            color: var(--altair-muted, #777789);
+            line-height: 1.5
+        }
+
+        .appearance-select {
+            min-width: 170px;
+            padding: 10px 12px;
+            border: 1px solid var(--altair-line, #e7e8f0);
+            border-radius: 10px;
+            background: var(--altair-surface, #fff);
+            color: var(--altair-text, #171722)
+        }
+
+        .setting-switch {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            cursor: pointer;
+            flex-shrink: 0
+        }
+
+        .setting-switch input {
+            position: absolute;
+            opacity: 0;
+            width: 1px;
+            height: 1px
+        }
+
+        .switch-track {
+            width: 42px;
+            height: 24px;
+            border-radius: 99px;
+            background: #c5c9d5;
+            position: relative;
+            transition: background .2s
+        }
+
+        .switch-track:after {
+            content: "";
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            left: 3px;
+            top: 3px;
+            background: #fff;
+            border-radius: 50%;
+            box-shadow: 0 1px 4px #0002;
+            transition: transform .2s
+        }
+
+        .setting-switch input:checked+.switch-track {
+            background: var(--altair-accent)
+        }
+
+        .setting-switch input:checked+.switch-track:after {
+            transform: translateX(18px)
+        }
+
+        .switch-label {
+            font-size: 11px;
+            color: var(--altair-muted, #777789)
+        }
+
+        .appearance-save-note {
+            font-size: 11px !important;
+            margin-top: 12px !important
+        }
+
+        html[data-compact="true"] .card,
+        html[data-compact="true"] .panel,
+        html[data-compact="true"] .settings-card {
+            padding: 15px !important
+        }
+
+        html[data-compact="true"] .nav-item {
+            padding-top: 9px !important;
+            padding-bottom: 9px !important
+        }
+
+        html[data-compact="true"] .stats,
+        html[data-compact="true"] .cards {
+            gap: 10px !important
+        }
+
+        html[data-reduce-motion="true"] *,
+        html[data-reduce-motion="true"] *:before,
+        html[data-reduce-motion="true"] *:after {
+            animation-duration: .01ms !important;
+            animation-iteration-count: 1 !important;
+            scroll-behavior: auto !important;
+            transition-duration: .01ms !important
+        }
+
+        .skies-construction-art {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 12px auto 18px;
+            max-width: 270px
+        }
+
+        .skies-construction-art svg {
+            width: min(100%, 245px);
+            height: auto;
+            filter: drop-shadow(0 12px 22px rgba(40, 50, 90, .12))
+        }
+
+        .skies-construction-credit {
+            margin: 18px auto 0 !important;
+            padding: 12px 16px;
+            border-radius: 12px;
+            background: rgba(var(--altair-accent-rgb), .08);
+            border: 1px solid rgba(var(--altair-accent-rgb), .18);
+            font-size: 12px !important;
+            font-weight: 700;
+            text-align: center;
+            color: var(--altair-accent) !important;
+            max-width: 520px
+        }
+
+        @media(max-width:700px) {
+            .appearance-setting-row {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 12px
+            }
+
+            .appearance-select {
+                width: 100%
+            }
+
+            .theme-options {
+                width: 100%
+            }
+
+            .theme-choice {
+                flex: 1;
+                justify-content: center
+            }
+
+            .setting-switch {
+                align-self: flex-start
+            }
+        }
+    </style>
+
+    <style id="altair-polish-overrides">
+        /* Financial overview: clear, responsive metric cards. */
+        #chartSummary {
+            margin-top: 14px !important;
+            color: inherit !important;
+            font-size: 12px !important;
+        }
+
+        .finance-metric-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 11px;
+            margin: 12px 0 14px;
+        }
+
+        .finance-metric-card {
+            min-width: 0;
+            padding: 14px 15px;
+            border: 1px solid rgba(130, 145, 170, .2);
+            border-radius: 15px;
+            background: linear-gradient(145deg, rgba(255, 255, 255, .94), rgba(245, 247, 252, .92));
+            box-shadow: 0 7px 20px rgba(20, 30, 55, .055);
+        }
+
+        .finance-metric-card span {
+            display: block;
+            color: #697386;
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 1.4;
+            margin-bottom: 8px;
+        }
+
+        .finance-metric-card strong {
+            display: block;
+            color: #182235;
+            font-size: clamp(15px, 1.7vw, 21px);
+            font-weight: 850;
+            overflow-wrap: anywhere;
+        }
+
+        .finance-metric-card.income {
+            border-top: 3px solid #0d9488;
+        }
+
+        .finance-metric-card.expense {
+            border-top: 3px solid #f97316;
+        }
+
+        .finance-metric-card.profit {
+            border-top: 3px solid #6366f1;
+        }
+
+        .finance-metric-card.recurring {
+            border-top: 3px solid #8b5cf6;
+        }
+
+        .finance-metric-card.loan {
+            border-top: 3px solid #0891b2;
+        }
+
+        .finance-metric-card.pending {
+            border-top: 3px solid #d97706;
+        }
+
+        .finance-metric-card.overdue {
+            border-top: 3px solid #dc2626;
+        }
+
+        .finance-extra-line {
+            padding: 9px 11px;
+            margin-top: 7px;
+            border-radius: 10px;
+            background: rgba(125, 135, 155, .07);
+            color: var(--muted, #667085);
+            line-height: 1.65;
+        }
+
+        .finance-note {
+            margin-top: 10px;
+            color: var(--muted, #737b8c);
+            font-size: 11px;
+            line-height: 1.65;
+        }
+
+        .loan-payment-status-form select {
+            min-width: 112px;
+            padding: 8px 10px;
+            border: 1px solid rgba(120, 130, 150, .3);
+            border-radius: 9px;
+            background: #fff;
+            color: #243047;
+            font-weight: 700;
+            font-size: 11px;
+            cursor: pointer;
+        }
+
+        /* Otis: full-height app-like chat panel, with its own scrollable conversation. */
+        .altair-ai-overlay {
+            padding: clamp(8px, 2vw, 24px) !important;
+            align-items: center !important;
+            justify-content: center !important;
+        }
+
+        .altair-ai-window {
+            width: min(1180px, 96vw) !important;
+            height: min(850px, 94vh) !important;
+            max-height: 94vh !important;
+            display: flex !important;
+            flex-direction: column !important;
+            overflow: hidden !important;
+            border-radius: 24px !important;
+        }
+
+        .altair-ai-header {
+            flex: 0 0 72px !important;
+            width: 100%;
+        }
+
+        .altair-ai-main {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            padding: 22px clamp(14px, 2vw, 26px) !important;
+        }
+
+        .altair-ai-input-area {
+            flex: 0 0 auto;
+            position: relative !important;
+            bottom: auto !important;
+            width: 100%;
+            padding: 14px clamp(14px, 2vw, 24px) 16px !important;
+            border-top: 1px solid rgba(255, 255, 255, .08);
+        }
+
+        .altair-chat-messages {
+            display: flex;
+            flex-direction: column;
+            gap: 13px;
+            padding: 14px 0 8px;
+        }
+
+        .altair-chat-messages .altair-ai-message {
+            align-items: flex-start;
+        }
+
+        .altair-chat-messages .chat-bubble {
+            max-width: min(760px, 90%);
+            padding: 14px 16px;
+            border: 1px solid rgba(0, 240, 255, .13);
+            border-radius: 5px 16px 16px 16px;
+            background: linear-gradient(145deg, rgba(25, 35, 53, .98), rgba(20, 24, 39, .98));
+            color: #edf6ff;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, .16);
+            line-height: 1.65;
+        }
+
+        .altair-chat-messages .chat-bubble strong {
+            display: block;
+            margin-bottom: 5px;
+            color: #55e8f4;
+            font-size: 12px;
+        }
+
+        .altair-chat-messages .chat-bubble p {
+            margin: 0;
+            font-size: 13px;
+            white-space: pre-wrap;
+        }
+
+        .otis-message-bubble {
+            max-width: min(760px, 88%);
+            padding: 13px 16px;
+            border-radius: 16px;
+            line-height: 1.65;
+            font-size: 13px;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            box-shadow: 0 8px 22px rgba(0, 0, 0, .15);
+        }
+
+        .otis-user-bubble {
+            align-self: flex-end;
+            color: #06151b;
+            background: linear-gradient(135deg, #00f0ff, #72f6e7);
+            border-bottom-right-radius: 5px;
+            font-weight: 650;
+        }
+
+        .otis-assistant-bubble {
+            align-self: flex-start;
+            color: #f3f7ff;
+            background: linear-gradient(145deg, #20263a, #171c2d);
+            border: 1px solid rgba(0, 240, 255, .18);
+            border-bottom-left-radius: 5px;
+        }
+
+        .otis-loading-bubble {
+            align-self: flex-start;
+            color: #a8edf4;
+            background: rgba(0, 240, 255, .08);
+            border: 1px dashed rgba(0, 240, 255, .28);
+        }
+
+        .advisor-question-grid button {
+            min-height: 70px;
+            text-align: left;
+            border: 1px solid rgba(0, 240, 255, .14);
+            border-radius: 14px;
+            background: rgba(255, 255, 255, .045);
+            color: #eaf6ff;
+            padding: 12px;
+            transition: transform .18s ease, border-color .18s ease, background .18s ease;
+        }
+
+        .advisor-question-grid button:hover {
+            transform: translateY(-2px);
+            border-color: rgba(0, 240, 255, .45);
+            background: rgba(0, 240, 255, .08);
+        }
+
+        .altair-ai-input-wrapper {
+            border: 1px solid rgba(0, 240, 255, .22) !important;
+            border-radius: 16px !important;
+            background: #171c2b !important;
+            box-shadow: 0 0 0 4px rgba(0, 240, 255, .035);
+        }
+
+        .altair-ai-input-wrapper input {
+            min-height: 48px;
+            color: #fff !important;
+        }
+
+        .altair-send-button {
+            min-height: 42px;
+            border-radius: 12px !important;
+        }
+
+        @media(max-width:850px) {
+            .finance-metric-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .altair-ai-window {
+                width: 100% !important;
+                height: 96vh !important;
+                max-height: 96vh !important;
+                border-radius: 16px !important;
+            }
+
+            .altair-ai-main {
+                padding: 14px !important;
+            }
+        }
+
+        @media(max-width:520px) {
+            .finance-metric-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+            }
+
+            .finance-metric-card {
+                padding: 11px;
+            }
+
+            .finance-metric-card strong {
+                font-size: 14px;
+            }
+
+            .altair-ai-overlay {
+                padding: 0 !important;
+            }
+
+            .altair-ai-window {
+                width: 100vw !important;
+                height: 100dvh !important;
+                max-height: 100dvh !important;
+                border-radius: 0 !important;
+            }
+
+            .altair-ai-header {
+                flex-basis: 64px !important;
+            }
+
+            .otis-message-bubble {
+                max-width: 94%;
+            }
+        }
+
+        @media print {
+
+            .module-invoice_view .actions,
+            #actionNotice {
+                display: none !important;
+            }
+
+            .module-invoice_view {
+                padding: 0 !important;
+            }
+
+            .module-invoice_view .paper {
+                box-shadow: none !important;
+                border-radius: 0 !important;
+            }
+        }
+    </style>
+
+    <style id="abs-clickable-modules-and-otis-polish">
+        /* Modal panels for inventory and expense actions */
+        .module-items .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 10050;
+            align-items: center;
+            justify-content: center;
+            padding: 22px;
+            background: rgba(8, 10, 20, .68);
+            backdrop-filter: blur(7px);
+        }
+
+        .module-items .modal.show {
+            display: flex !important;
+        }
+
+        .module-items .modal-box {
+            width: min(720px, 96vw);
+            max-height: 90vh;
+            overflow: auto;
+            border: 1px solid rgba(124, 58, 237, .18);
+            border-radius: 20px;
+            background: #fff;
+            color: #171722;
+            box-shadow: 0 25px 80px rgba(0, 0, 0, .3);
+        }
+
+        .module-items .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 22px 24px;
+            border-bottom: 1px solid #ececf3;
+        }
+
+        .module-items .modal-header h2 {
+            font-size: 20px;
+            margin: 0 0 5px;
+        }
+
+        .module-items .modal-header p {
+            color: #777789;
+            font-size: 12px;
+            margin: 0;
+        }
+
+        .module-items .modal-body {
+            padding: 22px 24px;
+        }
+
+        .module-items .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 15px;
+        }
+
+        .module-items .form-grid label {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            color: #343448;
+            font-size: 12px;
+            font-weight: 700;
+            min-width: 0;
+        }
+
+        .module-items .form-grid input,
+        .module-items .form-grid select,
+        .module-items .form-grid textarea {
+            width: 100%;
+            min-height: 43px;
+            border: 1px solid #dedee8;
+            border-radius: 10px;
+            padding: 10px 12px;
+            background: #fff;
+            color: #171722;
+            font: inherit;
+            font-weight: 400;
+            outline: none;
+        }
+
+        .module-items .form-grid input:focus,
+        .module-items .form-grid select:focus,
+        .module-items .form-grid textarea:focus {
+            border-color: #7c3aed;
+            box-shadow: 0 0 0 3px #7c3aed18;
+        }
+
+        .module-items .form-grid .full-width {
+            grid-column: 1/-1;
+        }
+
+        .module-items .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            padding-top: 20px;
+        }
+
+        .module-items .inventory-tab,
+        .module-items .btn,
+        .module-items .action-btn {
+            cursor: pointer;
+        }
+
+        body.modal-open {
+            overflow: hidden !important;
+        }
+
+        /* Larger, balanced desktop chat window with a dedicated conversation area */
+        #altairAIOverlay {
+            z-index: 20000 !important;
+            padding: 22px !important;
+        }
+
+        #altairAIOverlay .altair-ai-window {
+            width: min(1360px, 96vw) !important;
+            height: min(900px, 94vh) !important;
+            max-height: 94vh !important;
+            border-radius: 24px !important;
+        }
+
+        #altairAIOverlay .altair-ai-header {
+            min-height: 76px !important;
+            padding: 14px 24px !important;
+        }
+
+        #altairAIOverlay .altair-ai-avatar {
+            width: 48px !important;
+            height: 48px !important;
+            font-size: 22px !important;
+        }
+
+        #altairAIOverlay .altair-ai-title h2 {
+            font-size: 20px !important;
+        }
+
+        #altairAIOverlay .altair-ai-title p {
+            font-size: 12px !important;
+        }
+
+        #altairAIOverlay .altair-ai-body {
+            grid-template-columns: minmax(0, 1fr) 290px !important;
+            padding: 18px 22px !important;
+            gap: 18px !important;
+        }
+
+        #altairAIOverlay .advisor-welcome {
+            padding: 17px 18px !important;
+        }
+
+        #altairAIOverlay .advisor-welcome h3 {
+            font-size: 15px !important;
+        }
+
+        #altairAIOverlay .advisor-welcome p,
+        #altairAIOverlay .advisor-recommendation p {
+            font-size: 13px !important;
+            line-height: 1.7 !important;
+        }
+
+        #altairAIOverlay .advisor-recommendation {
+            padding: 16px 18px !important;
+        }
+
+        #altairAIOverlay .advisor-question-grid button {
+            min-height: 44px !important;
+            padding: 11px 12px !important;
+            font-size: 12px !important;
+        }
+
+        #altairAIOverlay #altairChatMessages {
+            flex: 1 1 240px !important;
+            min-height: 220px !important;
+            padding: 16px !important;
+            border: 1px solid rgba(255, 255, 255, .07) !important;
+            border-radius: 16px !important;
+            background: rgba(0, 0, 0, .13) !important;
+        }
+
+        #altairAIOverlay .otis-message-bubble {
+            max-width: 84% !important;
+            padding: 13px 16px !important;
+            font-size: 13px !important;
+            line-height: 1.7 !important;
+            border-radius: 15px !important;
+        }
+
+        #altairAIOverlay .altair-ai-input-area {
+            padding: 15px 22px 18px !important;
+        }
+
+        #altairAIOverlay .altair-ai-input-wrapper {
+            min-height: 54px !important;
+            border-radius: 15px !important;
+        }
+
+        #altairAIOverlay .altair-ai-input-wrapper input {
+            min-height: 48px !important;
+            font-size: 14px !important;
+        }
+
+        #altairAIOverlay .altair-send-button {
+            min-height: 44px !important;
+            padding: 0 18px !important;
+            font-size: 12px !important;
+        }
+
+        @media(max-width:760px) {
+            .module-items .modal {
+                padding: 10px !important;
+                align-items: flex-end !important;
+            }
+
+            .module-items .modal-box {
+                width: 100% !important;
+                max-height: 92vh !important;
+                border-radius: 18px 18px 12px 12px !important;
+            }
+
+            .module-items .modal-header,
+            .module-items .modal-body {
+                padding: 16px !important;
+            }
+
+            .module-items .form-grid {
+                grid-template-columns: 1fr !important;
+            }
+
+            .module-items .form-grid .full-width {
+                grid-column: auto !important;
+            }
+
+            #altairAIOverlay {
+                padding: 0 !important;
+            }
+
+            #altairAIOverlay .altair-ai-window {
+                width: 100vw !important;
+                height: 100dvh !important;
+                max-height: 100dvh !important;
+                border-radius: 0 !important;
+            }
+
+            #altairAIOverlay .altair-ai-body {
+                display: flex !important;
+                flex-direction: column !important;
+                padding: 10px !important;
+                overflow: hidden !important;
+            }
+
+            #altairAIOverlay .altair-ai-main {
+                flex: 1 1 auto !important;
+                min-height: 0 !important;
+                overflow-y: auto !important;
+            }
+
+            #altairAIOverlay .altair-ai-side {
+                display: none !important;
+            }
+
+            #altairAIOverlay #altairChatMessages {
+                min-height: 140px !important;
+            }
+        }
+
+
+        /* NOTIFICATION COUNT BADGE */
+
+        .notification-badge {
+            background: #ef4444;
+            color: white;
+            font-size: 10px;
+            font-weight: 700;
+            min-width: 19px;
+            height: 19px;
+            padding: 0 5px;
+            border-radius: 50px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-left: auto;
+        }
+
+        .notification-badge:empty {
+            display: none;
+        }
+    </style>
+
+    <style id="otis-and-moneyout-final-fixes">
+        /* OTIS — modern, desktop-fitted advisor workspace */
+        #altairAIOverlay {
+            position: fixed !important;
+            inset: 0 !important;
+            z-index: 100050 !important;
+            display: none;
+            align-items: center !important;
+            justify-content: center !important;
+            padding: clamp(12px, 1.8vw, 28px) !important;
+            background: radial-gradient(ellipse at 18% 12%, rgba(0, 240, 255, .13), transparent 34%),
+                radial-gradient(ellipse at 88% 88%, rgba(157, 78, 221, .18), transparent 38%),
+                rgba(3, 6, 18, .88) !important;
+            backdrop-filter: blur(18px) saturate(135%) !important;
+            -webkit-backdrop-filter: blur(18px) saturate(135%) !important;
+        }
+
+        #altairAIOverlay.is-open {
+            display: flex !important;
+            animation: otisBackdropIn .22s ease both;
+        }
+
+        @keyframes otisBackdropIn {
+            from {
+                opacity: 0
+            }
+
+            to {
+                opacity: 1
+            }
+        }
+
+        body.otis-chat-open {
+            overflow: hidden !important;
+        }
+
+        #altairAIOverlay .altair-ai-window {
+            position: relative !important;
+            isolation: isolate;
+            width: min(1500px, calc(100vw - 44px)) !important;
+            height: min(960px, calc(100dvh - 44px)) !important;
+            max-width: 1500px !important;
+            max-height: calc(100dvh - 44px) !important;
+            min-height: 0 !important;
+            margin: auto !important;
+            display: flex !important;
+            flex-direction: column !important;
+            overflow: hidden !important;
+            border: 1px solid rgba(130, 190, 255, .2) !important;
+            border-radius: 26px !important;
+            background: linear-gradient(145deg, rgba(17, 24, 43, .985), rgba(8, 13, 29, .99)) !important;
+            box-shadow: 0 35px 110px rgba(0, 0, 0, .62), 0 0 0 1px rgba(255, 255, 255, .035) inset,
+                0 0 65px rgba(0, 210, 255, .09) !important;
+            animation: otisWindowIn .28s cubic-bezier(.2, .8, .2, 1) both;
+        }
+
+        @keyframes otisWindowIn {
+            from {
+                opacity: 0;
+                transform: translateY(14px) scale(.985)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1)
+            }
+        }
+
+        #altairAIOverlay .altair-ai-header {
+            flex: 0 0 76px !important;
+            min-height: 76px !important;
+            padding: 0 28px !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            border-bottom: 1px solid rgba(148, 163, 184, .13) !important;
+            background: linear-gradient(90deg, rgba(12, 22, 40, .98), rgba(20, 17, 43, .96)) !important;
+        }
+
+        #altairAIOverlay .altair-ai-title {
+            display: flex !important;
+            align-items: center !important;
+            gap: 14px !important;
+        }
+
+        #altairAIOverlay .altair-ai-avatar {
+            width: 46px !important;
+            height: 46px !important;
+            display: grid !important;
+            place-items: center !important;
+            border-radius: 15px !important;
+            color: #07111d !important;
+            font-size: 23px !important;
+            background: linear-gradient(135deg, #00f0ff, #8b5cf6 62%, #ff00d4) !important;
+            box-shadow: 0 8px 28px rgba(0, 220, 255, .22) !important;
+        }
+
+        #altairAIOverlay .altair-ai-title h2 {
+            margin: 0 !important;
+            color: #f8fbff !important;
+            font-size: 21px !important;
+            font-weight: 800 !important;
+            letter-spacing: -.5px;
+        }
+
+        #altairAIOverlay .altair-ai-title p {
+            margin: 3px 0 0 !important;
+            color: #91a4bf !important;
+            font-size: 12px !important;
+        }
+
+        #altairAIOverlay .altair-ai-status {
+            color: #b9c8dc !important;
+            font-size: 12px !important;
+        }
+
+        #altairAIOverlay .altair-ai-status span {
+            box-shadow: 0 0 10px #35e6a1 !important;
+        }
+
+        #altairAIOverlay .altair-ai-close {
+            width: 40px !important;
+            height: 40px !important;
+            margin-left: 12px !important;
+            border-radius: 13px !important;
+            border: 1px solid rgba(148, 163, 184, .18) !important;
+            background: rgba(255, 255, 255, .055) !important;
+            color: #dce8f8 !important;
+            font-size: 25px !important;
+            transition: .2s ease;
+        }
+
+        #altairAIOverlay .altair-ai-close:hover {
+            background: rgba(255, 70, 110, .16) !important;
+            border-color: rgba(255, 90, 120, .45) !important;
+            transform: rotate(90deg);
+        }
+
+        #altairAIOverlay .altair-ai-stats {
+            flex: 0 0 auto !important;
+            display: grid !important;
+            grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+            gap: 12px !important;
+            padding: 17px 24px !important;
+            background: rgba(7, 13, 27, .72) !important;
+            border-bottom: 1px solid rgba(148, 163, 184, .12) !important;
+        }
+
+        #altairAIOverlay .altair-ai-stat {
+            min-width: 0 !important;
+            display: flex !important;
+            align-items: center !important;
+            gap: 12px !important;
+            padding: 13px 15px !important;
+            border: 1px solid rgba(148, 163, 184, .13) !important;
+            border-radius: 16px !important;
+            background: linear-gradient(135deg, rgba(255, 255, 255, .055), rgba(255, 255, 255, .018)) !important;
+        }
+
+        #altairAIOverlay .stat-icon {
+            width: 39px !important;
+            height: 39px !important;
+            flex: 0 0 39px !important;
+            display: grid !important;
+            place-items: center !important;
+            border-radius: 12px !important;
+        }
+
+        #altairAIOverlay .altair-ai-stat span {
+            display: block !important;
+            color: #8fa2bd !important;
+            font-size: 11px !important;
+        }
+
+        #altairAIOverlay .altair-ai-stat strong {
+            display: block !important;
+            margin-top: 4px !important;
+            color: #f5f8ff !important;
+            font-size: 17px !important;
+            font-weight: 800 !important;
+            overflow-wrap: anywhere;
+        }
+
+        #altairAIOverlay .altair-ai-body {
+            flex: 1 1 auto !important;
+            min-height: 0 !important;
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr) 310px !important;
+            gap: 0 !important;
+            overflow: hidden !important;
+        }
+
+        #altairAIOverlay .altair-ai-main {
+            min-width: 0 !important;
+            min-height: 0 !important;
+            overflow-y: auto !important;
+            padding: 22px 26px 24px !important;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(0, 220, 255, .3) transparent;
+        }
+
+        #altairAIOverlay .advisor-welcome {
+            display: flex !important;
+            align-items: center !important;
+            gap: 15px !important;
+            padding: 17px 20px !important;
+            border: 1px solid rgba(0, 220, 255, .17) !important;
+            border-radius: 18px !important;
+            background: linear-gradient(110deg, rgba(0, 220, 255, .085), rgba(139, 92, 246, .09), rgba(255, 0, 212, .035)) !important;
+        }
+
+        #altairAIOverlay .advisor-welcome-icon {
+            width: 42px !important;
+            height: 42px !important;
+            flex: 0 0 42px !important;
+            display: grid !important;
+            place-items: center !important;
+            border-radius: 14px !important;
+            background: rgba(0, 220, 255, .13) !important;
+            color: #54eaff !important;
+            font-size: 22px !important;
+        }
+
+        #altairAIOverlay .advisor-welcome h3 {
+            margin: 0 0 5px !important;
+            color: #f4f8ff !important;
+            font-size: 16px !important;
+        }
+
+        #altairAIOverlay .advisor-welcome p {
+            margin: 0 !important;
+            color: #9bacc4 !important;
+            font-size: 12px !important;
+            line-height: 1.6 !important;
+        }
+
+        #altairAIOverlay .advisor-recommendation,
+        #altairAIOverlay .advisor-questions {
+            margin-top: 17px !important;
+        }
+
+        #altairAIOverlay .advisor-recommendation {
+            padding: 16px 18px !important;
+            border: 1px solid rgba(148, 163, 184, .13) !important;
+            border-radius: 17px !important;
+            background: rgba(255, 255, 255, .028) !important;
+        }
+
+        #altairAIOverlay .advisor-section-title,
+        #altairAIOverlay .advisor-section-heading {
+            color: #e9f2ff !important;
+        }
+
+        #altairAIOverlay #advisorRecommendation {
+            color: #aab9ce !important;
+            font-size: 12px !important;
+            line-height: 1.7 !important;
+        }
+
+        #altairAIOverlay .advisor-question-grid {
+            display: grid !important;
+            grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+            gap: 10px !important;
+        }
+
+        #altairAIOverlay .advisor-question-grid button {
+            min-width: 0 !important;
+            min-height: 76px !important;
+            padding: 12px !important;
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: flex-start !important;
+            justify-content: center !important;
+            gap: 7px !important;
+            border: 1px solid rgba(133, 160, 196, .17) !important;
+            border-radius: 15px !important;
+            background: linear-gradient(145deg, rgba(29, 42, 67, .72), rgba(17, 26, 46, .82)) !important;
+            color: #dce8f8 !important;
+            font-size: 11px !important;
+            text-align: left !important;
+            line-height: 1.35 !important;
+            transition: transform .18s ease, border-color .18s ease, background .18s ease !important;
+        }
+
+        #altairAIOverlay .advisor-question-grid button span {
+            font-size: 18px !important;
+        }
+
+        #altairAIOverlay .advisor-question-grid button:hover {
+            transform: translateY(-3px) !important;
+            border-color: rgba(0, 230, 255, .55) !important;
+            background: rgba(0, 220, 255, .09) !important;
+        }
+
+        #altairAIOverlay .altair-chat-messages {
+            min-height: 190px !important;
+            max-height: none !important;
+            margin-top: 18px !important;
+            padding: 17px !important;
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 13px !important;
+            border: 1px solid rgba(148, 163, 184, .12) !important;
+            border-radius: 18px !important;
+            background: rgba(3, 9, 22, .48) !important;
+            overflow-y: auto !important;
+        }
+
+        #altairAIOverlay .otis-message-bubble {
+            max-width: min(78%, 720px) !important;
+            padding: 13px 16px !important;
+            border-radius: 15px !important;
+            line-height: 1.65 !important;
+            font-size: 13px !important;
+        }
+
+        #altairAIOverlay .otis-user-bubble {
+            align-self: flex-end !important;
+            background: linear-gradient(120deg, #087f9b, #5141a7) !important;
+            color: #fff !important;
+            border: 1px solid rgba(0, 230, 255, .22) !important;
+        }
+
+        #altairAIOverlay .otis-loading-bubble {
+            align-self: flex-start !important;
+            background: rgba(35, 49, 73, .8) !important;
+            color: #b8c9df !important;
+        }
+
+        #altairAIOverlay .altair-ai-side {
+            min-width: 0 !important;
+            min-height: 0 !important;
+            overflow-y: auto !important;
+            padding: 22px 18px !important;
+            border-left: 1px solid rgba(148, 163, 184, .12) !important;
+            background: rgba(5, 11, 25, .52) !important;
+        }
+
+        #altairAIOverlay .advisor-side-card {
+            margin-bottom: 14px !important;
+            padding: 17px !important;
+            border: 1px solid rgba(148, 163, 184, .14) !important;
+            border-radius: 17px !important;
+            background: linear-gradient(145deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .018)) !important;
+        }
+
+        #altairAIOverlay .advisor-side-title {
+            margin-bottom: 15px !important;
+            color: #eaf3ff !important;
+            font-size: 13px !important;
+            font-weight: 750 !important;
+        }
+
+        #altairAIOverlay .advisor-intelligence>div {
+            padding: 11px 0 !important;
+            border-bottom: 1px solid rgba(148, 163, 184, .1) !important;
+        }
+
+        #altairAIOverlay .advisor-intelligence>div:last-child {
+            border-bottom: 0 !important;
+        }
+
+        #altairAIOverlay .advisor-intelligence span {
+            color: #91a4bd !important;
+            font-size: 11px !important;
+        }
+
+        #altairAIOverlay .advisor-intelligence strong {
+            color: #f1f6ff !important;
+            font-size: 16px !important;
+        }
+
+        #altairAIOverlay .focus-item {
+            display: flex !important;
+            gap: 11px !important;
+            padding: 12px 0 !important;
+            border-bottom: 1px solid rgba(148, 163, 184, .1) !important;
+        }
+
+        #altairAIOverlay .focus-item>span {
+            color: #42dff4 !important;
+            font-weight: 800 !important;
+        }
+
+        #altairAIOverlay .focus-item strong {
+            color: #e8f0fc !important;
+            font-size: 12px !important;
+        }
+
+        #altairAIOverlay .focus-item p {
+            color: #91a4bd !important;
+            font-size: 11px !important;
+            line-height: 1.55 !important;
+        }
+
+        #altairAIOverlay .altair-ai-input-area {
+            flex: 0 0 auto !important;
+            position: relative !important;
+            bottom: auto !important;
+            width: 100% !important;
+            padding: 15px 26px 17px !important;
+            border-top: 1px solid rgba(148, 163, 184, .14) !important;
+            background: rgba(8, 14, 29, .98) !important;
+        }
+
+        #altairAIOverlay .altair-ai-input-wrapper {
+            min-height: 58px !important;
+            display: flex !important;
+            align-items: center !important;
+            gap: 12px !important;
+            padding: 5px 7px 5px 17px !important;
+            border: 1px solid rgba(0, 220, 255, .28) !important;
+            border-radius: 17px !important;
+            background: #111b30 !important;
+            box-shadow: 0 0 0 4px rgba(0, 220, 255, .035) !important;
+        }
+
+        #altairAIOverlay .altair-ai-input-wrapper input {
+            flex: 1 1 auto !important;
+            min-width: 0 !important;
+            min-height: 44px !important;
+            border: 0 !important;
+            outline: 0 !important;
+            background: transparent !important;
+            color: #f5f8ff !important;
+            font-size: 13px !important;
+        }
+
+        #altairAIOverlay .altair-ai-input-wrapper input::placeholder {
+            color: #71839e !important;
+        }
+
+        #altairAIOverlay .altair-send-button {
+            min-height: 44px !important;
+            padding: 0 20px !important;
+            border: 0 !important;
+            border-radius: 12px !important;
+            background: linear-gradient(110deg, #00bfd5, #6550d8) !important;
+            color: #fff !important;
+            font-weight: 750 !important;
+            box-shadow: 0 7px 20px rgba(0, 190, 220, .17) !important;
+        }
+
+        #altairAIOverlay .altair-ai-input-area small {
+            display: block !important;
+            margin: 8px 4px 0 !important;
+            color: #71839e !important;
+            font-size: 10px !important;
+        }
+
+        @media(max-width:1100px) {
+            #altairAIOverlay .altair-ai-body {
+                grid-template-columns: minmax(0, 1fr) 260px !important;
+            }
+
+            #altairAIOverlay .advisor-question-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            }
+        }
+
+        @media(max-width:760px) {
+            #altairAIOverlay {
+                padding: 0 !important;
+            }
+
+            #altairAIOverlay .altair-ai-window {
+                width: 100vw !important;
+                height: 100dvh !important;
+                max-height: 100dvh !important;
+                border-radius: 0 !important;
+                border: 0 !important;
+            }
+
+            #altairAIOverlay .altair-ai-header {
+                flex-basis: 65px !important;
+                min-height: 65px !important;
+                padding: 0 16px !important;
+            }
+
+            #altairAIOverlay .altair-ai-stats {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                gap: 8px !important;
+                padding: 10px !important;
+            }
+
+            #altairAIOverlay .altair-ai-stat {
+                padding: 9px !important;
+                gap: 8px !important;
+            }
+
+            #altairAIOverlay .stat-icon {
+                width: 32px !important;
+                height: 32px !important;
+                flex-basis: 32px !important;
+            }
+
+            #altairAIOverlay .altair-ai-stat strong {
+                font-size: 14px !important;
+            }
+
+            #altairAIOverlay .altair-ai-body {
+                display: block !important;
+                overflow-y: auto !important;
+            }
+
+            #altairAIOverlay .altair-ai-main {
+                padding: 14px !important;
+                overflow: visible !important;
+            }
+
+            #altairAIOverlay .altair-ai-side {
+                display: none !important;
+            }
+
+            #altairAIOverlay .advisor-question-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            }
+
+            #altairAIOverlay .altair-chat-messages {
+                min-height: 170px !important;
+                max-height: 32vh !important;
+            }
+
+            #altairAIOverlay .altair-ai-input-area {
+                padding: 10px 12px 13px !important;
+            }
+
+            #altairAIOverlay .otis-message-bubble {
+                max-width: 92% !important;
+            }
+        }
+
+        @media(max-width:420px) {
+            #altairAIOverlay .altair-ai-title h2 {
+                font-size: 18px !important;
+            }
+
+            #altairAIOverlay .altair-ai-status {
+                display: none !important;
+            }
+
+            #altairAIOverlay .advisor-welcome {
+                padding: 13px !important;
+            }
+
+            #altairAIOverlay .advisor-question-grid button {
+                min-height: 66px !important;
+                padding: 9px !important;
+            }
+
+            #altairAIOverlay .altair-send-button {
+                padding: 0 13px !important;
+            }
+        }
+    </style>
+</head>
+<body>
+                            Ask About My Business
+                        </button>
+
+                    </div>
+
+                </section>
+
+
+
+
+                <!-- 
+     ALTAIR AI BUSINESS ADVISOR
+ -->
+
+                <div id="altairAIOverlay" class="altair-ai-overlay">
+
+                    <div class="altair-ai-window">
+
+                        <!-- ================= HEADER ================= -->
+
+                        <div class="altair-ai-header">
+
+                            <div class="altair-ai-title">
+
+                                <div class="altair-ai-avatar">
+                                    ✦
+                                </div>
+
+                                <div>
+
+                                    <h2>
+                                        Otis
+                                    </h2>
+
+                                    <p>
+                                        Business Advisor
+                                    </p>
+
+                                </div>
+
+                            </div>
+
+
+                            <div class="altair-ai-header-right">
+
+                                <span class="altair-ai-status">
+                                    <span></span>
+                                    Online
+                                </span>
+
+                                <button type="button" class="altair-ai-fullscreen" id="otisFullscreenButton"
+                                    onclick="toggleAltairAIFullscreen()" title="Expand Full Screen">
+                                    ⛶
+                                </button>
+
+                                <button type="button" class="altair-ai-close" onclick="closeAltairAI()">
+                                    ×
+                                </button>
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- ================= QUICK STATS ================= -->
+
+                        <div class="altair-ai-stats">
+
+                            <div class="altair-ai-stat">
+
+                                <div class="stat-icon cyan">
+                                    📈
+                                </div>
+
+                                <div>
+
+                                    <span>
+                                        Revenue Forecast
+                                    </span>
+
+                                    <strong id="advisorRevenue">
+                                        --
+                                    </strong>
+
+                                </div>
+
+                            </div>
+
+
+                            <div class="altair-ai-stat">
+
+                                <div class="stat-icon purple">
+                                    💰
+                                </div>
+
+                                <div>
+
+                                    <span>
+                                        Cash Flow
+                                    </span>
+
+                                    <strong id="advisorCash">
+                                        --
+                                    </strong>
+
+                                </div>
+
+                            </div>
+
+
+                            <div class="altair-ai-stat">
+
+                                <div class="stat-icon pink">
+                                    👥
+                                </div>
+
+                                <div>
+
+                                    <span>
+                                        Customers
+                                    </span>
+
+                                    <strong id="advisorCustomers">
+                                        --
+                                    </strong>
+
+                                </div>
+
+                            </div>
+
+
+                            <div class="altair-ai-stat">
+
+                                <div class="stat-icon green">
+                                    🧠
+                                </div>
+
+                                <div>
+
+                                    <span>
+                                        Business Health
+                                    </span>
+
+                                    <strong id="advisorHealth">
+                                        --
+                                    </strong>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- ================= MAIN AREA ================= -->
+
+                        <div class="altair-ai-body">
+
+
+                            <!-- LEFT SIDE -->
+
+                            <div class="altair-ai-main">
+
+
+                                <!-- WELCOME -->
+
+                                <div class="advisor-welcome">
+
+                                    <div class="advisor-welcome-icon">
+                                        ✦
+                                    </div>
+
+                                    <div>
+
+                                        <h3>
+                                            Good to see you, {{ user_name }}.
+                                        </h3>
+
+                                        <p>
+                                            I'm Otis, your business advisor. I can help you understand
+                                            your business and make better decisions.
+                                        </p>
+
+                                    </div>
+
+                                </div>
+
+
+                                <!-- AI RECOMMENDATION -->
+
+                                <div class="advisor-recommendation">
+
+                                    <div class="advisor-section-title">
+
+                                        <div>
+
+                                            <span class="section-icon">
+                                                💡
+                                            </span>
+
+                                            <strong>
+                                                AI Recommendation
+                                            </strong>
+
+                                        </div>
+
+                                        <span class="advisor-badge">
+                                            LIVE ANALYSIS
+                                        </span>
+
+                                    </div>
+
+
+                                    <p id="advisorRecommendation">
+
+                                        Analyzing your business data...
+
+                                    </p>
+
+                                </div>
+
+
+                                <!-- QUICK QUESTIONS -->
+
+                                <div class="advisor-questions">
+
+                                    <div class="advisor-section-heading">
+                                        Ask Otis
+                                    </div>
+
+
+                                    <div class="advisor-question-grid">
+
+                                        <button onclick="askAdvisorQuestion('How is my business performing?')">
+                                            <span>📊</span>
+                                            Business performance
+                                        </button>
+
+
+                                        <button
+                                            onclick="askAdvisorQuestion('What should I focus on to increase revenue?')">
+                                            <span>📈</span>
+                                            Increase revenue
+                                        </button>
+
+
+                                        <button onclick="askAdvisorQuestion('How can I improve my cash flow?')">
+                                            <span>💰</span>
+                                            Improve cash flow
+                                        </button>
+
+
+                                        <button
+                                            onclick="askAdvisorQuestion('Which areas of my business need attention?')">
+                                            <span>🎯</span>
+                                            Areas needing attention
+                                        </button>
+
+                                        <button onclick="askAdvisorQuestion('How much do customers still owe me?')">
+                                            <span>🧾</span>
+                                            Outstanding invoices
+                                        </button>
+
+                                        <button
+                                            onclick="askAdvisorQuestion('What is my total outstanding loan balance?')">
+                                            <span>💰</span>
+                                            Loan position
+                                        </button>
+
+                                        <button onclick="askAdvisorQuestion('Are my expenses increasing?')">
+                                            <span>📉</span>
+                                            Expense trends
+                                        </button>
+
+                                        <button
+                                            onclick="askAdvisorQuestion('Who is your developer and what does he build?')">
+                                            <span>👨‍💻</span>
+                                            About your developer
+                                        </button>
+
+                                    </div>
+
+                                </div>
+
+
+                                <!-- CHAT -->
+
+                                <div id="altairChatMessages" class="altair-chat-messages">
+
+                                    <!-- Otis starts with a clean conversation area; no long welcome paragraph. -->
+
+                                </div>
+
+                            </div>
+
+
+                            <!-- RIGHT SIDE -->
+
+                            <aside class="altair-ai-side">
+
+
+                                <div class="advisor-side-card">
+
+                                    <div class="advisor-side-title">
+
+                                        <span>
+                                            🧠
+                                        </span>
+
+                                        Business Intelligence
+
+                                    </div>
+
+
+                                    <div class="advisor-intelligence">
+
+                                        <div>
+
+                                            <span>
+                                                Lead Conversion
+                                            </span>
+
+                                            <strong id="advisorConversion">
+                                                --
+                                            </strong>
+
+                                        </div>
+
+
+                                        <div>
+
+                                            <span>
+                                                Recurring Costs
+                                            </span>
+
+                                            <strong id="advisorRecurring">
+                                                --
+                                            </strong>
+
+                                        </div>
+
+
+                                        <div>
+
+                                            <span>
+                                                Overdue
+                                            </span>
+
+                                            <strong id="advisorOverdue" class="warning-value">
+                                                --
+                                            </strong>
+
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+
+                                <div class="advisor-side-card advisor-focus">
+
+                                    <div class="advisor-side-title">
+
+                                        <span>
+                                            🎯
+                                        </span>
+
+                                        Recommended Focus
+
+                                    </div>
+
+
+                                    <div class="focus-item">
+
+                                        <span>
+                                            01
+                                        </span>
+
+                                        <div>
+
+                                            <strong>
+                                                Cash Flow
+                                            </strong>
+
+                                            <p>
+                                                Monitor outstanding invoices
+                                                and incoming payments.
+                                            </p>
+
+                                        </div>
+
+                                    </div>
+
+
+                                    <div class="focus-item">
+
+                                        <span>
+                                            02
+                                        </span>
+
+                                        <div>
+
+                                            <strong>
+                                                Customer Growth
+                                            </strong>
+
+                                            <p>
+                                                Follow up with qualified leads
+                                                and existing customers.
+                                            </p>
+
+                                        </div>
+
+                                    </div>
+
+
+                                    <div class="focus-item">
+
+                                        <span>
+                                            03
+                                        </span>
+
+                                        <div>
+
+                                            <strong>
+                                                Revenue
+                                            </strong>
+
+                                            <p>
+                                                Use the forecast to plan
+                                                upcoming business activity.
+                                            </p>
+
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+
+                            </aside>
+
+                        </div>
+
+
+                        <!-- ================= INPUT ================= -->
+
+                        <div class="altair-ai-input-area">
+
+                            <div class="altair-ai-input-wrapper">
+
+                                <span class="input-ai-icon">
+                                    ✦
+                                </span>
+
+                                <input id="altairChatInput" type="text" placeholder="Ask Otis about your business..."
+                                    autocomplete="off" onkeydown="
+                        if(event.key === 'Enter'){
+                            sendAltairMessage();
+                        }
+                    ">
+
+                                <button type="button" onclick="sendAltairMessage()" class="altair-send-button">
+                                    <span>
+                                        Send
+                                    </span>
+                                    ➤
+                                </button>
+
+                            </div>
+
+                            <small>
+                                Otis uses your business data to provide practical business insights.
+                            </small>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+
+
+
+                <!-- 
+                 TRANSACTIONS
+             -->
+
+                <!-- ==================== DASHBOARD SUBSECTION — RECENT TRANSACTIONS ==================== -->
+                <section class="card transactions">
+
+
+                    <div class="card-header">
+
+                        <h3>
+                            Recent Transactions
+                        </h3>
+
+                        <span>
+                            View all →
+                        </span>
+
+    <!-- JAVASCRIPT PART 3: Otis AI business insights, chat requests and dashboard data. -->
+    <script>
+
+
+        /* 
+           ALTAIR AI BUSINESS INSIGHTS
+         */
+
+        let altairBusinessData = null;
+
+        function escapeHtml(value) {
+            return String(value ?? "").replace(/[&<>"']/g, character => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+            })[character]);
+        }
+
+        let dataLoadingScreenDismissed = false;
+
+        function hideDataLoadingScreen() {
+            // AI insights can finish before the other modules. Keep the overlay up until preload finishes.
+            if (window.altairPreloadStarted && !window.altairPreloadComplete) return;
+            if (dataLoadingScreenDismissed) return;
+            dataLoadingScreenDismissed = true;
+            const loadingScreen = document.getElementById("dataLoadingScreen");
+            if (loadingScreen) {
+                loadingScreen.classList.add("is-hidden");
+                window.setTimeout(() => loadingScreen.remove(), 450);
+            }
+        }
+
+        // Safety net: a slow/unavailable analytics endpoint must never trap the user on the loader.
+        window.setTimeout(function () { if (!window.altairPreloadStarted) hideDataLoadingScreen(); }, 45000);
+
+        async function loadAltairInsights() {
+
+            try {
+
+                const response = await fetch(
+                    "/api/ai/business-insights"
+                );
+
+                const result = await response.json();
+
+
+                if (!result.success) {
+
+                    console.error(
+                        "AI ERROR:",
+                        result.message
+                    );
+
+                    return;
+
+                }
+
+
+                altairBusinessData =
+                    result.analysis;
+
+                // Keep the Otis pop-up's top summary cards in sync with live data.
+                updateAltairAdvisorStats(result.analysis);
+
+                /* 
+                   LIVE REVENUE / EXPENSE / PROFIT + ML FORECAST CHART
+                 */
+
+                const labels = result.analysis.chart_labels || [];
+                const revenueValues = result.analysis.revenue_history || [];
+                const expenseValues = result.analysis.expense_history || [];
+                const profitValues = result.analysis.profit_history || [];
+                const forecastValue = Number(result.analysis.revenue_prediction || 0);
+                const chartCanvas = document.getElementById("revenueChart");
+
+                if (chartCanvas && typeof Chart !== "undefined") {
+                    const themeText = getComputedStyle(document.documentElement).getPropertyValue('--altair-text').trim() || (document.documentElement.dataset.theme === 'dark' ? '#f2f4ff' : '#424256');
+                    Chart.defaults.color = themeText;
+                    Chart.defaults.borderColor = document.documentElement.dataset.theme === 'dark' ? 'rgba(255,255,255,.12)' : 'rgba(80,80,110,.12)';
+                    const existingChart = Chart.getChart(chartCanvas);
+                    if (existingChart) existingChart.destroy();
+
+                    const chartLabels = [...labels, "Next month (forecast)"];
+                    const actualWithGap = values => [...values, null];
+                    const forecastSeries = labels.map(() => null);
+                    if (forecastSeries.length) {
+                        forecastSeries[forecastSeries.length - 1] = Number(revenueValues[revenueValues.length - 1] || 0);
+                    }
+                    forecastSeries.push(forecastValue);
+
+                    new Chart(chartCanvas, {
+                        type: "line",
+                        data: {
+                            labels: chartLabels,
+                            datasets: [
+                                { label: "Revenue (paid invoices + loan interest)", data: actualWithGap(revenueValues), borderColor: "#2563eb", backgroundColor: "rgba(37,99,235,.08)", borderWidth: 3, tension: .35, pointRadius: 3, spanGaps: false },
+                                { label: "Money out (expenses + investments)", data: actualWithGap(expenseValues), borderColor: "#f97316", backgroundColor: "rgba(249,115,22,.06)", borderWidth: 2, tension: .35, pointRadius: 3, spanGaps: false },
+                                { label: "Recorded difference (revenue − money out)", data: actualWithGap(profitValues), borderColor: "#16a34a", backgroundColor: "rgba(22,163,74,.07)", borderWidth: 2.5, tension: .35, pointRadius: 3, spanGaps: false },
+                                { label: "ML revenue forecast", data: forecastSeries, borderColor: "#a855f7", backgroundColor: "rgba(168,85,247,.08)", borderWidth: 3, borderDash: [7, 5], tension: .25, pointRadius: 5, spanGaps: false }
+                            ]
+                        },
+                        options: {
+                            responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: "index" },
+                            plugins: {
+                                legend: { display: true, position: "bottom", labels: { usePointStyle: true, boxWidth: 8, padding: 14 } },
+                                tooltip: { callbacks: { label: context => `${context.dataset.label}: R${Number(context.raw || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}` } }
+                            },
+                            scales: {
+                                y: { beginAtZero: true, ticks: { callback: value => "R" + Number(value).toLocaleString() }, grid: { color: "rgba(120,120,140,.12)" } },
+                                x: { grid: { display: false } }
+                            }
+                        }
+                    });
+                }
+
+                const chartSummary = document.getElementById("chartSummary");
+                if (chartSummary) {
+                    const latestRevenue = Number(revenueValues[revenueValues.length - 1] || 0);
+                    const latestExpense = Number(expenseValues[expenseValues.length - 1] || 0);
+                    const latestProfit = Number(profitValues[profitValues.length - 1] || 0);
+                    const finance = result.analysis.financial_context || {};
+                    const metricCards = [
+                        ["Monthly revenue", latestRevenue, "income"],
+                        ["Money out", latestExpense, "expense"],
+                        ["Recorded difference", latestProfit, "profit"],
+                        ["Monthly recurring", Number(finance.estimated_monthly_recurring_cost || 0), "recurring"],
+                        ["Total loan repayments received", Number(result.analysis.loan_repayments_received || 0), "loan"],
+                        ["Total interest earned", Number(result.analysis.interest_collected_from_loans || 0), "income"],
+                        ["Total principal recovered", Number(result.analysis.loan_principal_recovered || 0), "loan"],
+                        ["Pending loans", Number(result.analysis.pending_loan_amount || 0), "pending"],
+                        ["Overdue loans", Number(result.analysis.overdue_loan_amount || 0), "overdue"]
+                    ];
+                    chartSummary.innerHTML = `
+                        <div class="finance-metric-grid">${metricCards.map(([label, value, kind]) => `
+                            <div class="finance-metric-card ${kind}">
+                                <span>${label}</span>
+                                <strong>R${Number(value || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
+                            </div>`).join("")}</div>
+                        <div class="finance-extra-line">Products: ${Number(finance.products || 0)} · Services: ${Number(finance.services || 0)} · Stock cost value: R${Number(finance.inventory_cost_value || 0).toLocaleString()} · Potential stock selling value: R${Number(finance.inventory_potential_sales_value || 0).toLocaleString()}</div>
+                        <div class="finance-extra-line">Investments recorded: R${Number(finance.recorded_investments || 0).toLocaleString()} · Expenses recorded: R${Number(finance.recorded_expenses || 0).toLocaleString()} · Low stock: ${Number(finance.low_stock || 0)} · Out of stock: ${Number(finance.out_of_stock || 0)}</div>
+                        <div class="finance-note">Revenue includes paid invoices and loan interest actually received. Principal repayments are capital recovery, not revenue. Money out includes recorded expenses and investments. Recurring schedules are commitments and are not double-counted as actual expenses. Forecasts are estimates, not guaranteed income.</div>`;
+                }
+
+                // Populate invoice counters and real recent transactions.
+                [
+                    ["totalInvoices", result.analysis.total_invoices],
+                    ["paidInvoices", result.analysis.paid_invoices],
+                    ["pendingInvoices", result.analysis.pending_invoices],
+                    ["overdueInvoices", result.analysis.overdue_invoices]
+                ].forEach(([id, value]) => {
+                    const node = document.getElementById(id);
+                    if (node) node.textContent = Number(value || 0).toLocaleString();
+                });
+
+                const transactionsNode = document.getElementById("recentTransactions");
+                if (transactionsNode) {
+                    const rows = result.analysis.recent_transactions || [];
+                    if (!rows.length) {
+                        transactionsNode.innerHTML = '<div class="transaction-empty">No invoices or expenses have been recorded yet.</div>';
+                    } else {
+                        transactionsNode.innerHTML = rows.map(row => {
+                            const status = String(row.status || "Recorded");
+                            const statusClass = status.toLowerCase() === "paid" ? "paid" : (status.toLowerCase() === "overdue" ? "overdue-status" : (status.toLowerCase() === "pending" ? "pending" : "muted"));
+                            return `<div class="transaction"><div class="customer" title="${escapeHtml(row.party || '')}">${escapeHtml(row.party || 'Business transaction')}</div><div class="muted" title="${escapeHtml(row.reference || '')}">${escapeHtml(row.reference || '—')}</div><div>R${Number(row.amount || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}</div><div class="${statusClass}">${escapeHtml(status)}</div></div>`;
+                        }).join("");
+                    }
+                }
+
+                /* 
+                   HEALTH
+                 */
+
+                const health =
+                    document.getElementById(
+                        "aiHealth"
+                    );
+
+                if (health) {
+
+                    health.innerHTML =
+                        `<strong>${result.analysis.health_score}/100</strong>
+                 business health score.`;
+
+                }
+
+
+                /* 
+                   FORECAST
+                 */
+
+                const forecast =
+                    document.getElementById(
+                        "aiForecast"
+                    );
+
+                if (forecast) {
+
+                    const value =
+                        Number(
+                            result.analysis.revenue_prediction
+                        ).toLocaleString(
+                            undefined,
+                            {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2
+                            }
+                        );
+
+                    forecast.innerHTML =
+                        `AI predicts approximately
+                <strong>R${value}</strong>
+                next month with
+                <strong>
+                ${result.analysis.prediction_confidence}%
+                </strong>
+                model confidence.`;
+
+                }
+
+
+                /*  
+                   CASH FLOW
+                 */
+
+                const cashFlow =
+                    document.getElementById(
+                        "aiCashFlow"
+                    );
+
+                if (cashFlow) {
+
+                    const overdue =
+                        Number(
+                            result.analysis.overdue_amount
+                        ).toLocaleString();
+
+                    const pending =
+                        Number(
+                            result.analysis.pending_amount
+                        ).toLocaleString();
+
+                    cashFlow.innerHTML =
+                        `<strong>R${overdue}</strong>
+                overdue and
+                <strong>R${pending}</strong>
+                pending.`;
+
+                }
+
+
+                /* 
+                   RECOMMENDATION
+                 */
+
+                const recommendation =
+                    document.getElementById(
+                        "aiRecommendation"
+                    );
+
+                if (recommendation) {
+
+                    if (
+                        result.analysis.overdue_amount > 0
+                    ) {
+
+                        recommendation.innerHTML =
+                            "Prioritize collecting overdue invoices before increasing spending.";
+
+                    }
+
+                    else if (
+                        result.analysis.lead_conversion < 10
+                    ) {
+
+                        recommendation.innerHTML =
+                            "Your lead conversion is low. Focus on following up with qualified leads.";
+
+                    }
+
+                    else {
+
+                        recommendation.innerHTML =
+                            "Your business indicators are healthy. Continue monitoring revenue, cash flow and customer growth.";
+
+                    }
+
+                }
+
+
+                /* 
+                   CUSTOMERS
+                 */
+
+                const customers =
+                    document.getElementById(
+                        "aiCustomers"
+                    );
+
+                if (customers) {
+
+                    customers.innerHTML =
+                        `${result.analysis.customers || 0}
+                customers in your business database.`;
+
+                }
+
+
+                /* 
+                   CONVERSION
+                 */
+
+                const conversion =
+                    document.getElementById(
+                        "aiConversion"
+                    );
+
+                if (conversion) {
+
+                    conversion.innerHTML =
+                        `${result.analysis.lead_conversion}%`;
+
+                }
+
+
+                /* 
+                   RECURRING
+                 */
+
+                const recurring =
+                    document.getElementById(
+                        "aiRecurring"
+                    );
+
+                if (recurring) {
+
+                    recurring.innerHTML =
+                        `R${Number(
+                            result.analysis.monthly_recurring
+                        ).toLocaleString()}
+                / month`;
+
+                }
+
+            }
+
+            catch (error) {
+
+                console.error(
+                    "ALTAIR AI ERROR:",
+                    error
+                );
+
+                const recommendation =
+                    document.getElementById(
+                        "aiRecommendation"
+                    );
+
+                if (recommendation) {
+
+                    recommendation.innerText =
+                        "AI insights could not be loaded.";
+
+                }
+
+            } finally {
+                // The main workspace can open when the initial business-data request finishes,
+                // even if the AI insights endpoint reports an error.
+                hideDataLoadingScreen();
+            }
+
+        }
+
+        /* OTIS FULL SCREEN TOGGLE */
+
+        function toggleAltairAIFullscreen() {
+
+            const overlay = document.getElementById("altairAIOverlay");
+            const button = document.getElementById("otisFullscreenButton");
+
+            if (!overlay) return;
+
+            const isFullscreen = overlay.classList.toggle("is-fullscreen");
+
+            if (button) {
+
+                button.innerHTML = isFullscreen ? "⊡" : "⛶";
+
+                button.title = isFullscreen
+                    ? "Exit Full Screen"
+                    : "Expand Full Screen";
+
+            }
+
+        }
+
+
+        /* 
+           ALTAIR AI CHAT
+         */
+
+        function openAltairAI() {
+
+            const overlay =
+                document.getElementById(
+                    "altairAIOverlay"
+                );
+
+            if (overlay) {
+
+                // Keep Otis outside the dashboard/main content wrappers. Those
+                // wrappers can establish a containing block and clip fixed overlays.
+                // Appending to body makes the assistant cover the full browser viewport.
+                if (overlay.parentElement !== document.body) {
+                    document.body.appendChild(overlay);
+                }
+
+                overlay.style.position = "fixed";
+                overlay.style.inset = "0";
+                overlay.style.display = "flex";
+                overlay.classList.add("is-open");
+                overlay.setAttribute("aria-hidden", "false");
+                document.body.classList.add("otis-chat-open");
+                overlay.onclick = function (event) {
+                    if (event.target === overlay) closeAltairAI();
+                };
+
+                // Put the conversation at the latest message and focus the input.
+                const messages = document.getElementById("altairChatMessages");
+                const input = document.getElementById("altairChatInput");
+                if (messages) messages.scrollTop = messages.scrollHeight;
+                window.setTimeout(() => { if (input) input.focus({ preventScroll: true }); }, 120);
+
+                // Refresh the live summary each time Otis is opened.
+                if (typeof loadAltairInsights === "function") {
+                    loadAltairInsights();
+                }
+
+            }
+
+        }
+
+
+        function closeAltairAI() {
+
+            const overlay = document.getElementById("altairAIOverlay");
+
+            if (overlay) {
+
+                overlay.style.display = "none";
+                overlay.classList.remove("is-open");
+                overlay.classList.remove("is-fullscreen");
+                overlay.setAttribute("aria-hidden", "true");
+
+                document.body.classList.remove("otis-chat-open");
+
+            }
+
+            const fullscreenButton = document.getElementById("otisFullscreenButton");
+
+            if (fullscreenButton) {
+                fullscreenButton.innerHTML = "⛶";
+                fullscreenButton.title = "Expand Full Screen";
+            }
+
+        }
+
+        /* 
+           SEND CHAT MESSAGE
+         */
+
+        async function sendAltairMessage() {
+
+            const input =
+                document.getElementById(
+                    "altairChatInput"
+                );
+
+            const messages =
+                document.getElementById(
+                    "altairChatMessages"
+                );
+
+
+            if (!input || !messages) {
+                return;
+            }
+
+
+            const message =
+                input.value.trim();
+
+
+            if (!message) {
+                return;
+            }
+
+
+            /* USER MESSAGE */
+
+            const userBubble =
+                document.createElement(
+                    "div"
+                );
+
+            userBubble.className = "otis-message-bubble otis-user-bubble";
+
+            userBubble.innerText =
+                message;
+
+            messages.appendChild(
+                userBubble
+            );
+
+
+            input.value = "";
+
+
+            /* AI LOADING */
+
+            const loading =
+                document.createElement(
+                    "div"
+                );
+
+            loading.className = "otis-message-bubble otis-loading-bubble";
+
+            loading.innerText =
+                "🤖 Otis is analyzing your business...";
+
+            messages.appendChild(
+                loading
+            );
+
+
+            messages.scrollTop =
+                messages.scrollHeight;
+
+
+            try {
+
+                const response =
+                    await fetch(
+                        "/api/ai/chat",
+                        {
+                            method: "POST",
+
+                            headers: {
+                                "Content-Type":
+                                    "application/json"
+                            },
+
+                            body: JSON.stringify({
+                                message: message
+                            })
+                        }
+                    );
+
+
+                const result =
+                    await response.json();
+
+
+                loading.remove();
+
+
+                const aiBubble =
+                    document.createElement(
+                        "div"
+                    );
+
+                aiBubble.className = "otis-message-bubble otis-assistant-bubble";
+
+
+                if (result.success) {
+
+                    aiBubble.innerText =
+                        result.reply;
+
+                }
+
+                else {
+
+                    aiBubble.innerText =
+                        "⚠️ " +
+                        (
+                            result.message ||
+                            "Unable to contact Otis."
+                        );
+
+                }
+
+
+                messages.appendChild(
+                    aiBubble
+                );
+
+
+                messages.scrollTop =
+                    messages.scrollHeight;
+
+            }
+
+            catch (error) {
+
+                loading.innerText =
+                    "⚠️ Unable to contact Otis.";
+
+                console.error(
+                    error
+                );
+
+            }
+
+        }
+
+
+        /* 
+           LOAD AI ON DASHBOARD
+         */
+
+        document.addEventListener(
+            "DOMContentLoaded",
+            function () {
+
+                loadAltairInsights();
+
+            }
+        );
+
+
+
+        /* 
+   ALTAIR AI QUICK QUESTIONS
+ */
+
+        function askAdvisorQuestion(question) {
+
+            const input =
+                document.getElementById("altairChatInput");
+
+            if (!input) {
+                return;
+            }
+
+            input.value = question;
+
+            sendAltairMessage();
+
+        }
+
+
+        /* 
+           LOAD ADVISOR DATA
+         */
+
+        function updateAltairAdvisorStats(data) {
+
+            if (!data) {
+                return;
+            }
+
+
+            const revenue =
+                document.getElementById("advisorRevenue");
+
+            const cash =
+                document.getElementById("advisorCash");
+
+            const customers =
+                document.getElementById("advisorCustomers");
+
+            const health =
+                document.getElementById("advisorHealth");
+
+            const conversion =
+                document.getElementById("advisorConversion");
+
+            const recurring =
+                document.getElementById("advisorRecurring");
+
+            const overdue =
+                document.getElementById("advisorOverdue");
+
+            const recommendation =
+                document.getElementById(
+                    "advisorRecommendation"
+                );
+
+
+            if (revenue) {
+
+                revenue.innerText =
+                    "R" +
+                    Number(
+                        data.revenue_prediction || 0
+                    ).toLocaleString();
+
+            }
+
+
+            if (cash) {
+
+                const overdueAmount =
+                    Number(
+                        data.overdue_amount || 0
+                    );
+
+                const pendingAmount =
+                    Number(
+                        data.pending_amount || 0
+                    );
+
+                cash.innerText =
+                    "R" +
+                    Number(
+                        pendingAmount - overdueAmount
+                    ).toLocaleString();
+
+            }
+
+
+            if (customers) {
+
+                customers.innerText =
+                    Number(
+                        data.customers || 0
+                    ).toLocaleString();
+
+            }
+
+
+            if (health) {
+
+                health.innerText =
+                    (data.health_score || 0) +
+                    "%";
+
+            }
+
+
+            if (conversion) {
+
+                conversion.innerText =
+                    (data.lead_conversion || 0) +
+                    "%";
+
+            }
+
+
+            if (recurring) {
+
+                recurring.innerText =
+                    "R" +
+                    Number(
+                        data.monthly_recurring || 0
+                    ).toLocaleString();
+
+            }
+
+
+            if (overdue) {
+
+                overdue.innerText =
+                    "R" +
+                    Number(
+                        data.overdue_amount || 0
+                    ).toLocaleString();
+
+            }
+
+
+            if (recommendation) {
+
+                if (
+                    Number(data.overdue_amount || 0) > 0
+                ) {
+
+                    recommendation.innerText =
+                        "Your priority should be collecting overdue invoices. Improving cash collection will strengthen your available working capital.";
+
+                }
+
+                else if (
+                    Number(data.lead_conversion || 0) < 10
+                ) {
+
+                    recommendation.innerText =
+                        "Your lead conversion is currently low. Focus on following up with qualified leads and improving your sales process.";
+
+                }
+
+                else {
+
+                    recommendation.innerText =
+                        "Your business indicators are looking healthy. Continue monitoring revenue, customer growth and cash flow.";
+
+                }
+
+            }
+
+        }
+
+
+    </script>
+</body>
+</html>

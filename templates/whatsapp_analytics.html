@@ -1,0 +1,1098 @@
+                {% if active_view == 'whatsapp_analytics' %}
+
+                <div id="whatsappChartData"
+                    data-labels="{% for item in whatsapp_daily_activity|default([], true) %}{{ item.label }}{% if not loop.last %}|{% endif %}{% endfor %}"
+                    data-inbound="{% for item in whatsapp_daily_activity|default([], true) %}{{ item.inbound }}{% if not loop.last %}|{% endif %}{% endfor %}"
+                    data-outbound="{% for item in whatsapp_daily_activity|default([], true) %}{{ item.outbound }}{% if not loop.last %}|{% endif %}{% endfor %}"
+                    data-delivered="{{ whatsapp_metrics.delivered|default(0, true) }}"
+                    data-read="{{ whatsapp_metrics.read|default(0, true) }}"
+                    data-failed="{{ whatsapp_metrics.failed|default(0, true) }}"
+                    data-sent="{{ whatsapp_metrics.sent|default(0, true) }}" hidden>
+                </div>
+
+                <script>
+                    (function () {
+                        const source = document.getElementById('whatsappChartData');
+
+                        if (!source || typeof Chart === 'undefined') return;
+
+                        const values = value => value ? value.split('|') : [];
+                        const numbers = value => values(value).map(Number);
+
+                        const daily = {
+                            labels: values(source.dataset.labels),
+                            inbound: numbers(source.dataset.inbound),
+                            outbound: numbers(source.dataset.outbound)
+                        };
+
+                        const metrics = {
+                            delivered: Number(source.dataset.delivered || 0),
+                            read: Number(source.dataset.read || 0),
+                            failed: Number(source.dataset.failed || 0),
+                            sent: Number(source.dataset.sent || 0)
+                        };
+
+                        const activity = document.getElementById('waActivityChart');
+
+                        if (activity) {
+                            new Chart(activity, {
+                                type: 'bar',
+                                data: {
+                                    labels: daily.labels,
+                                    datasets: [
+                                        {
+                                            label: 'Received',
+                                            data: daily.inbound,
+                                            backgroundColor: 'rgba(37,211,102,.78)',
+                                            borderRadius: 6
+                                        },
+                                        {
+                                            label: 'Sent',
+                                            data: daily.outbound,
+                                            backgroundColor: 'rgba(20,184,166,.72)',
+                                            borderRadius: 6
+                                        }
+                                    ]
+                                },
+                                options: {
+                                    responsive: true,
+                                    plugins: {
+                                        legend: {
+                                            position: 'bottom',
+                                            labels: {
+                                                usePointStyle: true,
+                                                boxWidth: 8
+                                            }
+                                        },
+                                        tooltip: {
+                                            mode: 'index',
+                                            intersect: false
+                                        }
+                                    },
+                                    scales: {
+                                        x: { grid: { display: false } },
+                                        y: {
+                                            beginAtZero: true,
+                                            ticks: { precision: 0 }
+                                        }
+                                    }
+                                }
+                            });
+                        }
+
+                        const delivery = document.getElementById('waDeliveryChart');
+
+                        if (delivery) {
+                            const pending = Math.max(
+                                0,
+                                metrics.sent - metrics.delivered - metrics.failed
+                            );
+
+                            new Chart(delivery, {
+                                type: 'doughnut',
+                                data: {
+                                    labels: ['Delivered', 'Read', 'Failed / pending'],
+                                    datasets: [{
+                                        data: [
+                                            Math.max(0, metrics.delivered - metrics.read),
+                                            metrics.read,
+                                            metrics.failed + pending
+                                        ],
+                                        backgroundColor: ['#25d366', '#0ea5e9', '#64748b'],
+                                        borderWidth: 0,
+                                        hoverOffset: 5
+                                    }]
+                                },
+                                options: {
+                                    cutout: '76%',
+                                    responsive: true,
+                                    plugins: {
+                                        legend: { display: false },
+                                        tooltip: {
+                                            callbacks: {
+                                                label: c => `${c.label}: ${c.raw}`
+                                            }
+                                        }
+                                    }
+                                }
+                            });
+                        }
+                    })();
+                </script>
+                {% endif %}
+
+
+
+
+
+                <section class="wa-analytics-page">
+
+                    <div class="wa-header">
+                        <div>
+                            <span class="wa-eyebrow">ALTAIR BUSINESS INTELLIGENCE</span>
+                            <h1>WhatsApp Analytics</h1>
+                            <p>Understand your customer conversations, message delivery and engagement.</p>
+                        </div>
+                        <div class="wa-header-actions">
+                            <span class="wa-live-indicator"><i></i> BUSINESS MESSAGING</span>
+                            <button type="button" class="wa-connect-button" id="waConnectButton">
+                                <span>＋</span> Connect WhatsApp Business
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="wa-notice">
+                        <div class="wa-notice-icon">🔒</div>
+                        <div>
+                            <h3>Your WhatsApp data stays separate</h3>
+                            <p>Only the WhatsApp Business account connected to this company workspace will appear here.
+                                Each
+                                ABS company has its own connection and analytics.</p>
+                        </div>
+                    </div>
+
+                    <div class="wa-connection-card">
+                        <div class="wa-connection-heading">
+                            <div class="wa-brand-icon">◉</div>
+                            <div>
+                                <span class="wa-small-label">ACCOUNT CONNECTION</span>
+                                <h2>WhatsApp Business account</h2>
+                                <p>Connect a WhatsApp Business Account to start viewing analytics.</p>
+                            </div>
+                            <span
+                                class="wa-status-pill {% if whatsapp_account and whatsapp_account.connection_status == 'connected' %}is-connected{% else %}is-not-connected{% endif %}">
+                                {% if whatsapp_account and whatsapp_account.connection_status == 'connected' %}
+                                ● Connected
+                                {% else %}
+                                ● Not connected
+                                {% endif %}
+                            </span>
+                        </div>
+
+                        {% if whatsapp_account and whatsapp_account.connection_status == 'connected' %}
+                        <div class="wa-connected-details">
+                            <div>
+                                <span>Business name</span>
+                                <strong>{{ whatsapp_account.business_name or 'WhatsApp Business' }}</strong>
+                            </div>
+                            <div>
+                                <span>Phone number</span>
+                                <strong>{{ whatsapp_account.display_phone_number or 'Not available' }}</strong>
+                            </div>
+                            <div>
+                                <span>Phone Number ID</span>
+                                <strong>{{ whatsapp_account.phone_number_id or '—' }}</strong>
+                            </div>
+                            <div>
+                                <span>Connection</span>
+                                <strong class="wa-connected-text">Active</strong>
+                            </div>
+                        </div>
+                        <div class="wa-connection-footer">
+                            <span>Connected account for this company</span>
+                            <button type="button" class="wa-secondary-button" disabled>Manage connection</button>
+                        </div>
+                        {% else %}
+                        <div class="wa-connect-empty">
+                            <div class="wa-empty-symbol">💬</div>
+                            <h3>Connect your WhatsApp Business account</h3>
+                            <p>Authorise your business account securely through Meta. Once connected, ABS can receive
+                                message events and build your analytics dashboard.</p>
+                            <button type="button" class="wa-connect-button" id="waConnectEmptyButton">
+                                Connect WhatsApp Business
+                            </button>
+                            <small>You will be redirected to Meta to approve the connection.</small>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="wa-section-title">
+                        <div>
+                            <h2>Messaging overview</h2>
+                            <p>Summary of activity for your selected reporting period.</p>
+                        </div>
+                        <div class="wa-filter-control">
+                            <label for="waDateRange">Reporting period</label>
+                            <select id="waDateRange" disabled>
+                                <option>Last 7 days</option>
+                                <option>Last 30 days</option>
+                                <option>Last 90 days</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="wa-metrics-grid">
+                        <article class="wa-metric-card">
+                            <div class="wa-metric-top"><span>Messages received</span><b>↙</b></div>
+                            <strong>{{ whatsapp_metrics.received|default(0) if whatsapp_metrics else 0 }}</strong>
+                            <small>Inbound customer messages</small>
+                        </article>
+                        <article class="wa-metric-card">
+                            <div class="wa-metric-top"><span>Messages sent</span><b>↗</b></div>
+                            <strong>{{ whatsapp_metrics.sent|default(0) if whatsapp_metrics else 0 }}</strong>
+                            <small>Outbound business messages</small>
+                        </article>
+                        <article class="wa-metric-card">
+                            <div class="wa-metric-top"><span>Delivered</span><b>✓</b></div>
+                            <strong>{{ whatsapp_metrics.delivered|default(0) if whatsapp_metrics else 0 }}</strong>
+                            <small>Messages confirmed delivered</small>
+                        </article>
+                        <article class="wa-metric-card">
+                            <div class="wa-metric-top"><span>Read</span><b>◉</b></div>
+                            <strong>{{ whatsapp_metrics.read|default(0) if whatsapp_metrics else 0 }}</strong>
+                            <small>Messages marked as read</small>
+                        </article>
+                        <article class="wa-metric-card">
+                            <div class="wa-metric-top"><span>Failed</span><b>!</b></div>
+                            <strong>{{ whatsapp_metrics.failed|default(0) if whatsapp_metrics else 0 }}</strong>
+                            <small>Messages with delivery errors</small>
+                        </article>
+                        <article class="wa-metric-card wa-metric-highlight">
+                            <div class="wa-metric-top"><span>Delivery rate</span><b>％</b></div>
+                            <strong>{% if whatsapp_metrics and whatsapp_metrics.delivery_rate is not none %}{{
+                                whatsapp_metrics.delivery_rate }}%{% else %}—{% endif %}</strong>
+                            <small>Delivered messages ÷ sent messages</small>
+                        </article>
+                    </div>
+
+                    <div class="wa-analytics-grid">
+                        <section class="wa-panel wa-chart-panel">
+                            <div class="wa-panel-heading">
+                                <div>
+                                    <h2>Message activity</h2>
+                                    <p>Incoming and outgoing messages over time</p>
+                                </div>
+                                <span class="wa-panel-tag">ACTIVITY</span>
+                            </div>
+                            {% if whatsapp_daily_activity %}
+                            <div class="wa-chart-canvas-wrap"><canvas id="waActivityChart" height="125"
+                                    aria-label="WhatsApp messages by day"></canvas></div>
+                            {% else %}
+                            <div class="wa-chart-placeholder">
+                                <div class="wa-chart-empty-note">
+                                    {% if whatsapp_account and whatsapp_account.connection_status == 'connected' %}
+                                    No message activity has been recorded in the last 7 days yet. New webhook events
+                                    will
+                                    appear here.
+                                    {% else %}
+                                    Connect WhatsApp Business to start collecting message activity.
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% endif %}
+                            <div class="wa-chart-legend"><span><i class="wa-legend-in"></i> Received</span><span><i
+                                        class="wa-legend-out"></i> Sent</span></div>
+                        </section>
+
+                        <section class="wa-panel wa-delivery-panel">
+                            <div class="wa-panel-heading">
+                                <div>
+                                    <h2>Delivery performance</h2>
+                                    <p>Message status breakdown</p>
+                                </div>
+                            </div>
+                            <div class="wa-delivery-chart-wrap">
+                                <canvas id="waDeliveryChart" height="175"
+                                    aria-label="WhatsApp delivery status breakdown"></canvas>
+                                <div class="wa-delivery-center"><strong>{% if whatsapp_metrics and
+                                        whatsapp_metrics.delivery_rate is not none %}{{ whatsapp_metrics.delivery_rate
+                                        }}%{%
+                                        else %}—{% endif %}</strong><small>delivery rate</small></div>
+                            </div>
+                            <p class="wa-delivery-caption">Based on the sent messages and delivery status webhooks
+                                recorded
+                                by ABS.</p>
+                            <div class="wa-status-legend">
+                                <span><i class="wa-dot delivered"></i> Delivered</span>
+                                <span><i class="wa-dot read"></i> Read</span>
+                                <span><i class="wa-dot failed"></i> Failed</span>
+                            </div>
+                        </section>
+                    </div>
+
+                    <section class="wa-panel wa-events-panel">
+                        <div class="wa-panel-heading wa-events-heading">
+                            <div>
+                                <h2>Recent message activity</h2>
+                                <p>Webhook events received for this WhatsApp Business account.</p>
+                            </div>
+                            <span class="wa-panel-tag">LATEST EVENTS</span>
+                        </div>
+                        {% if whatsapp_events %}
+                        <div class="wa-table-wrap">
+                            <table class="wa-events-table">
+                                <thead>
+                                    <tr>
+                                        <th>Direction</th>
+                                        <th>Phone number</th>
+                                        <th>Message type</th>
+                                        <th>Status</th>
+                                        <th>Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for event in whatsapp_events %}
+                                    <tr>
+                                        <td>{{ event.direction|default('—')|capitalize }}</td>
+                                        <td>{{ event.phone_number_id|default('—') }}</td>
+                                        <td>{{ event.message_type|default('—')|capitalize }}</td>
+                                        <td><span class="wa-event-status">{{
+                                                event.message_status|default('received')|capitalize }}</span></td>
+                                        <td>{{ event.event_timestamp|default('—') }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="wa-table-empty">
+                            <span>📭</span>
+                            <strong>No message events yet</strong>
+                            <p>When WhatsApp sends message or delivery-status webhooks, activity will be listed here.
+                            </p>
+                        </div>
+                        {% endif %}
+                    </section>
+
+                    <div class="wa-footer-note">
+                        <span>🔐</span> Analytics are private to this ABS company workspace. Message content is not
+                        displayed in this analytics overview.
+                    </div>
+                </section>
+
+                <style>
+                    .wa-analytics-page {
+                        width: 100%;
+                        color: var(--altair-text, #f4f6ff);
+                        padding-bottom: 28px
+                    }
+
+                    .wa-header {
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        gap: 20px;
+                        margin-bottom: 25px
+                    }
+
+                    .wa-eyebrow {
+                        font-size: 10px;
+                        letter-spacing: 1.6px;
+                        font-weight: 800;
+                        color: #25d366
+                    }
+
+                    .wa-header h1 {
+                        font-size: 28px;
+                        margin: 8px 0
+                    }
+
+                    .wa-header p,
+                    .wa-section-title p,
+                    .wa-panel-heading p {
+                        color: var(--altair-muted, #929bb1);
+                        font-size: 13px;
+                        margin: 0
+                    }
+
+                    .wa-header-actions {
+                        display: flex;
+                        align-items: center;
+                        gap: 14px;
+                        flex-wrap: wrap
+                    }
+
+                    .wa-live-indicator {
+                        font-size: 10px;
+                        letter-spacing: .8px;
+                        color: #25d366;
+                        font-weight: 800
+                    }
+
+                    .wa-live-indicator i {
+                        display: inline-block;
+                        width: 7px;
+                        height: 7px;
+                        border-radius: 50%;
+                        background: #25d366;
+                        margin-right: 6px
+                    }
+
+                    .wa-connect-button {
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                        gap: 8px;
+                        border: 0;
+                        border-radius: 10px;
+                        padding: 12px 17px;
+                        background: #168b50;
+                        color: #fff;
+                        font-weight: 750;
+                        font-size: 12px;
+                        cursor: pointer
+                    }
+
+                    .wa-connect-button:hover {
+                        background: #117642
+                    }
+
+                    .wa-notice,
+                    .wa-connection-card,
+                    .wa-metric-card,
+                    .wa-panel {
+                        background: var(--altair-card, #151a2a);
+                        border: 1px solid var(--altair-border, rgba(255, 255, 255, .09));
+                        border-radius: 16px
+                    }
+
+                    .wa-notice {
+                        display: flex;
+                        gap: 14px;
+                        align-items: center;
+                        padding: 17px 19px;
+                        margin-bottom: 22px
+                    }
+
+                    .wa-notice-icon {
+                        font-size: 25px
+                    }
+
+                    .wa-notice h3 {
+                        font-size: 13px;
+                        margin: 0 0 5px
+                    }
+
+                    .wa-notice p {
+                        font-size: 12px;
+                        color: var(--altair-muted, #929bb1);
+                        margin: 0;
+                        line-height: 1.6
+                    }
+
+                    .wa-connection-card {
+                        padding: 21px;
+                        margin-bottom: 28px
+                    }
+
+                    .wa-connection-heading {
+                        display: flex;
+                        align-items: center;
+                        gap: 13px
+                    }
+
+                    .wa-brand-icon {
+                        width: 43px;
+                        height: 43px;
+                        border-radius: 13px;
+                        background: rgba(37, 211, 102, .13);
+                        color: #25d366;
+                        display: grid;
+                        place-items: center;
+                        font-size: 27px
+                    }
+
+                    .wa-small-label {
+                        font-size: 9px;
+                        letter-spacing: 1.2px;
+                        color: #25d366;
+                        font-weight: 800
+                    }
+
+                    .wa-connection-heading h2 {
+                        font-size: 16px;
+                        margin: 4px 0
+                    }
+
+                    .wa-connection-heading p {
+                        font-size: 12px;
+                        color: var(--altair-muted, #929bb1);
+                        margin: 0
+                    }
+
+                    .wa-status-pill {
+                        margin-left: auto;
+                        padding: 7px 11px;
+                        border-radius: 30px;
+                        font-size: 10px;
+                        font-weight: 800;
+                        white-space: nowrap
+                    }
+
+                    .wa-status-pill.is-connected {
+                        background: rgba(34, 197, 94, .12);
+                        color: #4ade80
+                    }
+
+                    .wa-status-pill.is-not-connected {
+                        background: rgba(148, 163, 184, .12);
+                        color: #aab3c5
+                    }
+
+                    .wa-connect-empty {
+                        text-align: center;
+                        padding: 30px 15px 22px
+                    }
+
+                    .wa-empty-symbol {
+                        font-size: 34px;
+                        margin-bottom: 8px
+                    }
+
+                    .wa-connect-empty h3 {
+                        font-size: 16px;
+                        margin: 0 0 8px
+                    }
+
+                    .wa-connect-empty p {
+                        max-width: 570px;
+                        margin: 0 auto 18px;
+                        color: var(--altair-muted, #929bb1);
+                        font-size: 12px;
+                        line-height: 1.7
+                    }
+
+                    .wa-connect-empty small {
+                        display: block;
+                        color: var(--altair-muted, #929bb1);
+                        font-size: 10px;
+                        margin-top: 11px
+                    }
+
+                    .wa-connected-details {
+                        display: grid;
+                        grid-template-columns: repeat(4, minmax(0, 1fr));
+                        gap: 15px;
+                        padding: 23px 0
+                    }
+
+                    .wa-connected-details div {
+                        display: flex;
+                        flex-direction: column;
+                        gap: 7px;
+                        min-width: 0
+                    }
+
+                    .wa-connected-details span {
+                        font-size: 10px;
+                        color: var(--altair-muted, #929bb1)
+                    }
+
+                    .wa-connected-details strong {
+                        font-size: 12px;
+                        overflow-wrap: anywhere
+                    }
+
+                    .wa-connected-text {
+                        color: #4ade80
+                    }
+
+                    .wa-connection-footer {
+                        border-top: 1px solid var(--altair-border, rgba(255, 255, 255, .09));
+                        padding-top: 15px;
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        gap: 12px
+                    }
+
+                    .wa-connection-footer span {
+                        font-size: 11px;
+                        color: var(--altair-muted, #929bb1)
+                    }
+
+                    .wa-secondary-button {
+                        border: 1px solid var(--altair-border, rgba(255, 255, 255, .15));
+                        background: transparent;
+                        color: var(--altair-muted, #929bb1);
+                        padding: 8px 12px;
+                        border-radius: 8px;
+                        font-size: 10px
+                    }
+
+                    .wa-section-title {
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: end;
+                        gap: 15px;
+                        margin-bottom: 15px
+                    }
+
+                    .wa-section-title h2,
+                    .wa-panel-heading h2 {
+                        font-size: 17px;
+                        margin: 0 0 5px
+                    }
+
+                    .wa-filter-control {
+                        display: flex;
+                        align-items: center;
+                        gap: 9px
+                    }
+
+                    .wa-filter-control label {
+                        font-size: 10px;
+                        color: var(--altair-muted, #929bb1)
+                    }
+
+                    .wa-filter-control select {
+                        background: var(--altair-card, #151a2a);
+                        color: var(--altair-text, #f4f6ff);
+                        border: 1px solid var(--altair-border, rgba(255, 255, 255, .15));
+                        border-radius: 8px;
+                        padding: 8px 10px;
+                        font-size: 11px
+                    }
+
+                    .wa-metrics-grid {
+                        display: grid;
+                        grid-template-columns: repeat(5, minmax(0, 1fr));
+                        gap: 13px;
+                        margin-bottom: 19px
+                    }
+
+                    .wa-metric-card {
+                        padding: 16px;
+                        min-width: 0
+                    }
+
+                    .wa-metric-top {
+                        display: flex;
+                        justify-content: space-between;
+                        gap: 8px;
+                        color: var(--altair-muted, #929bb1);
+                        font-size: 10px
+                    }
+
+                    .wa-metric-top b {
+                        color: #25d366;
+                        font-size: 15px
+                    }
+
+                    .wa-metric-card>strong {
+                        display: block;
+                        font-size: 25px;
+                        margin: 13px 0 5px
+                    }
+
+                    .wa-metric-card small {
+                        font-size: 10px;
+                        color: var(--altair-muted, #929bb1)
+                    }
+
+                    .wa-analytics-grid {
+                        display: grid;
+                        grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
+                        gap: 16px;
+                        margin-bottom: 18px
+                    }
+
+                    .wa-panel {
+                        padding: 20px;
+                        min-width: 0
+                    }
+
+                    .wa-panel-heading {
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: flex-start;
+                        gap: 12px
+                    }
+
+                    .wa-panel-tag {
+                        font-size: 9px;
+                        letter-spacing: 1px;
+                        color: #25d366;
+                        font-weight: 800
+                    }
+
+                    .wa-chart-placeholder {
+                        height: 205px;
+                        position: relative;
+                        margin-top: 16px;
+                        border-bottom: 1px solid var(--altair-border, rgba(255, 255, 255, .1));
+                        display: flex;
+                        align-items: end;
+                        justify-content: space-around;
+                        padding: 0 8px
+                    }
+
+                    .wa-chart-bars {
+                        height: 100%;
+                        width: 100%;
+                        display: flex;
+                        align-items: end;
+                        justify-content: space-around;
+                        gap: 9px;
+                        opacity: .18
+                    }
+
+                    .wa-chart-bars i {
+                        display: block;
+                        flex: 1;
+                        max-width: 30px;
+                        border-radius: 5px 5px 0 0;
+                        background: #25d366
+                    }
+
+                    .wa-chart-empty-note {
+                        position: absolute;
+                        inset: 0;
+                        display: grid;
+                        place-items: center;
+                        text-align: center;
+                        padding: 20px;
+                        font-size: 11px;
+                        color: var(--altair-muted, #929bb1);
+                        background: rgba(15, 20, 35, .12)
+                    }
+
+                    .wa-chart-legend,
+                    .wa-status-legend {
+                        display: flex;
+                        gap: 18px;
+                        flex-wrap: wrap;
+                        margin-top: 14px;
+                        font-size: 10px;
+                        color: var(--altair-muted, #929bb1)
+                    }
+
+                    .wa-chart-legend i {
+                        display: inline-block;
+                        width: 8px;
+                        height: 8px;
+                        border-radius: 50%;
+                        margin-right: 5px
+                    }
+
+                    .wa-legend-in {
+                        background: #25d366
+                    }
+
+                    .wa-legend-out {
+                        background: #16a1a5
+                    }
+
+                    .wa-delivery-empty {
+                        display: flex;
+                        align-items: center;
+                        gap: 18px;
+                        justify-content: center;
+                        min-height: 205px
+                    }
+
+                    .wa-donut {
+                        width: 116px;
+                        height: 116px;
+                        border-radius: 50%;
+                        display: grid;
+                        place-items: center;
+                        background: conic-gradient(#25d366 0 33%, #16a1a5 33% 66%, #64748b 66% 100%);
+                        position: relative;
+                        flex-shrink: 0;
+                        opacity: .3
+                    }
+
+                    .wa-donut:before {
+                        content: "";
+                        position: absolute;
+                        inset: 13px;
+                        border-radius: 50%;
+                        background: var(--altair-card, #151a2a)
+                    }
+
+                    .wa-donut span {
+                        position: relative;
+                        font-size: 19px;
+                        font-weight: 800;
+                        text-align: center
+                    }
+
+                    .wa-donut small {
+                        display: block;
+                        font-size: 9px;
+                        font-weight: 500
+                    }
+
+                    .wa-delivery-empty p {
+                        max-width: 170px;
+                        color: var(--altair-muted, #929bb1);
+                        font-size: 11px;
+                        line-height: 1.6
+                    }
+
+                    .wa-dot {
+                        display: inline-block;
+                        width: 7px;
+                        height: 7px;
+                        border-radius: 50%;
+                        margin-right: 5px
+                    }
+
+                    .wa-dot.delivered {
+                        background: #25d366
+                    }
+
+                    .wa-dot.read {
+                        background: #16a1a5
+                    }
+
+                    .wa-dot.failed {
+                        background: #64748b
+                    }
+
+                    .wa-events-panel {
+                        margin-bottom: 15px
+                    }
+
+                    .wa-events-heading {
+                        margin-bottom: 17px
+                    }
+
+                    .wa-table-wrap {
+                        overflow-x: auto
+                    }
+
+                    .wa-events-table {
+                        width: 100%;
+                        border-collapse: collapse;
+                        min-width: 600px
+                    }
+
+                    .wa-events-table th {
+                        text-align: left;
+                        color: var(--altair-muted, #929bb1);
+                        font-size: 9px;
+                        letter-spacing: .7px;
+                        text-transform: uppercase;
+                        padding: 11px;
+                        border-bottom: 1px solid var(--altair-border, rgba(255, 255, 255, .1))
+                    }
+
+                    .wa-events-table td {
+                        padding: 13px 11px;
+                        border-bottom: 1px solid var(--altair-border, rgba(255, 255, 255, .07));
+                        font-size: 11px
+                    }
+
+                    .wa-event-status {
+                        padding: 5px 8px;
+                        border-radius: 20px;
+                        background: rgba(37, 211, 102, .1);
+                        color: #25d366;
+                        font-size: 9px
+                    }
+
+                    .wa-table-empty {
+                        text-align: center;
+                        padding: 28px 12px
+                    }
+
+                    .wa-table-empty span {
+                        font-size: 27px
+                    }
+
+                    .wa-table-empty strong {
+                        display: block;
+                        font-size: 12px;
+                        margin: 8px 0
+                    }
+
+                    .wa-table-empty p {
+                        font-size: 11px;
+                        color: var(--altair-muted, #929bb1);
+                        margin: 0
+                    }
+
+                    .wa-footer-note {
+                        display: flex;
+                        gap: 8px;
+                        align-items: center;
+                        color: var(--altair-muted, #929bb1);
+                        font-size: 10px;
+                        padding: 8px 2px
+                    }
+
+                    @media(max-width:950px) {
+                        .wa-metrics-grid {
+                            grid-template-columns: repeat(3, minmax(0, 1fr))
+                        }
+
+                        .wa-connected-details {
+                            grid-template-columns: repeat(2, minmax(0, 1fr))
+                        }
+                    }
+
+                    @media(max-width:700px) {
+                        .wa-header {
+                            align-items: stretch;
+                            flex-direction: column
+                        }
+
+                        .wa-header h1 {
+                            font-size: 23px
+                        }
+
+                        .wa-header-actions {
+                            justify-content: space-between
+                        }
+
+                        .wa-section-title {
+                            align-items: flex-start;
+                            flex-direction: column
+                        }
+
+                        .wa-metrics-grid {
+                            grid-template-columns: repeat(2, minmax(0, 1fr))
+                        }
+
+                        .wa-analytics-grid {
+                            grid-template-columns: 1fr
+                        }
+
+                        .wa-connection-heading {
+                            align-items: flex-start;
+                            flex-wrap: wrap
+                        }
+
+                        .wa-status-pill {
+                            margin-left: 0
+                        }
+
+                        .wa-filter-control {
+                            width: 100%;
+                            justify-content: space-between
+                        }
+
+                        .wa-filter-control select {
+                            flex: 1
+                        }
+
+                        .wa-connection-footer {
+                            align-items: flex-start;
+                            flex-direction: column
+                        }
+                    }
+
+                    .wa-analytics-page .wa-header h1 {
+                        color: #172033 !important
+                    }
+
+                    .wa-analytics-page .wa-header p,
+                    .wa-analytics-page .wa-section-title p {
+                        color: #64748b !important
+                    }
+
+                    .wa-metric-card {
+                        box-shadow: 0 10px 28px rgba(15, 23, 42, .06);
+                        transition: transform .2s ease, border-color .2s ease
+                    }
+
+                    .wa-metric-card:hover {
+                        transform: translateY(-3px);
+                        border-color: rgba(37, 211, 102, .35)
+                    }
+
+                    .wa-panel {
+                        box-shadow: 0 12px 32px rgba(15, 23, 42, .06)
+                    }
+
+                    .wa-panel-heading h2 {
+                        letter-spacing: -.02em
+                    }
+
+                    .wa-chart-placeholder {
+                        min-height: 220px
+                    }
+
+                    .wa-events-table tbody tr:hover {
+                        background: rgba(37, 211, 102, .045)
+                    }
+
+                    .wa-notice {
+                        box-shadow: 0 10px 28px rgba(15, 23, 42, .05)
+                    }
+
+                    .wa-metric-highlight {
+                        border-color: rgba(37, 211, 102, .28);
+                        background: linear-gradient(145deg, rgba(37, 211, 102, .11), rgba(20, 184, 166, .035))
+                    }
+
+                    .wa-chart-canvas-wrap {
+                        height: 235px;
+                        position: relative;
+                        padding: 8px 4px
+                    }
+
+                    .wa-delivery-chart-wrap {
+                        height: 205px;
+                        max-width: 260px;
+                        margin: 12px auto 0;
+                        position: relative
+                    }
+
+                    .wa-delivery-center {
+                        position: absolute;
+                        inset: 0;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        flex-direction: column;
+                        pointer-events: none
+                    }
+
+                    .wa-delivery-center strong {
+                        font-size: 23px;
+                        color: var(--altair-text, #f4f6ff)
+                    }
+
+                    .wa-delivery-center small {
+                        font-size: 10px;
+                        color: var(--altair-muted, #929bb1)
+                    }
+
+                    .wa-delivery-caption {
+                        text-align: center;
+                        color: var(--altair-muted, #929bb1);
+                        font-size: 11px;
+                        line-height: 1.6;
+                        margin: 0 10px 14px
+                    }
+                </style>
+
+                <script>
+                    // The Meta Embedded Signup action will be connected in the backend integration step.
+                    // Keep this button intentionally non-authorising until the server route and Meta SDK are configured.
+                    document.addEventListener("DOMContentLoaded", function () {
+                        ["waConnectButton", "waConnectEmptyButton"].forEach(function (id) {
+                            const button = document.getElementById(id);
+                            if (button) {
+                                button.addEventListener("click", function () {
+                                    alert("WhatsApp connection setup is being linked. Please try again after the integration step is completed.");
+                                });
+                            }
+                        });
+                    });
+                </script>
+
+                {% endif %}
+
+                <!-- ==================== COMING SOON SECTION ==================== -->
+                {% if active_view == 'coming_soon' %}<section class="unified-view module-coming-soon">
+                    <div class="coming-topbar">
+                        <div class="coming-heading-copy">
+                            <h1>{{ feature.icon if feature else '✨' }} {{ feature.title if feature else 'Feature' }}
+                            </h1>
+                            <p>{{ feature.description if feature else 'This feature is being prepared.' }}</p>
+                        </div><a class="coming-back" href="{{ url_for('dashboard') }}">← Back to Dashboard</a>
+                    </div>
+
+                    <!-- ==================== PLACEHOLDER CONTENT — FEATURE COMING SOON ==================== -->
+                    <section class="coming-card">
+                        <div class="coming-icon">{{ feature.icon if feature else '🚧' }}</div><span
+                            class="coming-pill">Service Under Construction</span>
+                        <h2>We're building this workspace</h2>
+                        <p>Our team is working on this feature. Please check back soon.</p><a
+                            href="{{ url_for('dashboard') }}" class="coming-primary">Return to Dashboard</a>
+                    </section>
+                </section>{% endif %}

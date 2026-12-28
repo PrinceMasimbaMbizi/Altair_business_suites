@@ -94,6 +94,7 @@ _TEMPLATE_VIEW_MAP = {
     "ai_leads.html": "ai_leads",
     "business_analytics.html": "business_analytics",
     "settings.html": "settings",
+    "security.html": "security",
     "help_support.html": "help_support",
     "company_setup.html": "company_setup",
     "login.html": "login",
@@ -10936,6 +10937,124 @@ def delete_item(item_id):
 
 
 
+
+
+@app.route("/security", methods=["GET"])
+
+# ACCOUNT SECURITY PAGE
+
+def security():
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    # A session-bound token protects the password-change form against cross-site submissions.
+    if not session.get("security_csrf_token"):
+        session["security_csrf_token"] = secrets.token_urlsafe(32)
+
+    return render_template(
+        "security.html",
+        security_csrf_token=session["security_csrf_token"],
+        security_user_name=session.get("user_name", "Account user"),
+        security_user_email=session.get("user_email", ""),
+    )
+
+
+@app.route("/security/change-password", methods=["POST"])
+
+def security_change_password():
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    submitted_token = request.form.get("csrf_token", "")
+    expected_token = session.get("security_csrf_token", "")
+    if not submitted_token or not expected_token or not hmac.compare_digest(
+        submitted_token, expected_token
+    ):
+        flash("Your security form expired. Please try again.", "error")
+        session.pop("security_csrf_token", None)
+        return redirect(url_for("security"))
+
+    current_password = request.form.get("current_password", "")
+    new_password = request.form.get("new_password", "")
+    confirm_password = request.form.get("confirm_password", "")
+
+    if not current_password or not new_password or not confirm_password:
+        flash("Please complete all password fields.", "error")
+        return redirect(url_for("security"))
+
+    if len(new_password) < 8:
+        flash("Your new password must contain at least 8 characters.", "error")
+        return redirect(url_for("security"))
+
+    if len(new_password) > 128:
+        flash("Your new password must not exceed 128 characters.", "error")
+        return redirect(url_for("security"))
+
+    if new_password != confirm_password:
+        flash("The new password and confirmation do not match.", "error")
+        return redirect(url_for("security"))
+
+    if current_password == new_password:
+        flash("Choose a new password that is different from your current password.", "error")
+        return redirect(url_for("security"))
+
+    db = None
+    cursor = None
+    try:
+        db = get_db_connection()
+        cursor = db.cursor(dictionary=True)
+        cursor.execute(
+            "SELECT password_hash FROM users WHERE id = %s LIMIT 1",
+            (session["user_id"],),
+        )
+        user = cursor.fetchone()
+
+        if not user or not user.get("password_hash"):
+            flash("We could not verify your account. Please log in again.", "error")
+            session.clear()
+            return redirect(url_for("login"))
+
+        if not check_password_hash(user["password_hash"], current_password):
+            flash("Your current password is incorrect.", "error")
+            return redirect(url_for("security"))
+
+        new_password_hash = generate_password_hash(new_password)
+        cursor.execute(
+            "UPDATE users SET password_hash = %s WHERE id = %s",
+            (new_password_hash, session["user_id"]),
+        )
+        if cursor.rowcount != 1:
+            db.rollback()
+            flash("Your password could not be updated. Please try again.", "error")
+            return redirect(url_for("security"))
+
+        db.commit()
+        # Rotate the form token after a successful password change.
+        session["security_csrf_token"] = secrets.token_urlsafe(32)
+        flash("Your password has been changed successfully.", "success")
+        return redirect(url_for("security"))
+
+    except Exception:
+        if db:
+            try:
+                db.rollback()
+            except Exception:
+                pass
+        app.logger.exception("SECURITY PASSWORD CHANGE ERROR")
+        flash("We could not change your password right now. Please try again.", "error")
+        return redirect(url_for("security"))
+
+    finally:
+        if cursor:
+            try:
+                cursor.close()
+            except Exception:
+                pass
+        if db:
+            try:
+                db.close()
+            except Exception:
+                pass
 
 
 @app.route(
