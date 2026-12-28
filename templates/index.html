@@ -54382,6 +54382,168 @@
                 width: 100% !important;
             }
         }
+
+        /* ============================================
+   ABS - CONSISTENT MODAL POSITION AND SCROLL
+   ============================================ */
+
+        /* Keep the modal overlay fixed and centred */
+        #createModal,
+        #quotationModal,
+        #addModal,
+        #editModal,
+        #expenseModal,
+        #recurringModal,
+        #editRecurringModal,
+        #investmentModal,
+        #editItemModal,
+        #editExpenseModal {
+
+            position: fixed !important;
+            inset: 0 !important;
+
+            width: 100% !important;
+            height: 100vh !important;
+            height: 100dvh !important;
+
+            box-sizing: border-box !important;
+
+            display: none;
+            align-items: center !important;
+            justify-content: center !important;
+
+            padding: 20px !important;
+
+            overflow: hidden !important;
+
+            z-index: 999999 !important;
+
+            background: rgba(8, 10, 25, 0.72) !important;
+
+            backdrop-filter: blur(7px);
+            -webkit-backdrop-filter: blur(7px);
+        }
+
+        /* Invoice and quotation cards */
+        #createModal .altair-document-modal-card,
+        #quotationModal .altair-document-modal-card,
+
+        /* Other ABS modal cards */
+        #addModal .modal-box,
+        #editModal .modal-box,
+        #expenseModal .modal-box,
+        #recurringModal .modal-box,
+        #editRecurringModal .modal-box,
+        #investmentModal .modal-box,
+        #editItemModal .modal-box,
+        #editExpenseModal .modal-box {
+
+            width: min(720px, 100%) !important;
+
+            max-width: 720px !important;
+
+            height: auto !important;
+            max-height: calc(100vh - 40px) !important;
+            max-height: calc(100dvh - 40px) !important;
+
+            margin: 0 auto !important;
+
+            display: flex !important;
+            flex-direction: column !important;
+
+            overflow: hidden !important;
+
+            box-sizing: border-box !important;
+
+            border-radius: 18px !important;
+        }
+
+        /* The form itself becomes the scrolling area */
+        #createModal .altair-document-form,
+        #quotationModal .altair-document-form,
+        #addModal .modal-body,
+        #editModal .modal-body,
+        #expenseModal .modal-body,
+        #recurringModal .modal-body,
+        #editRecurringModal .modal-body,
+        #investmentModal .modal-body,
+        #editItemModal .modal-body,
+        #editExpenseModal .modal-body {
+
+            min-height: 0 !important;
+
+            max-height: 100% !important;
+
+            overflow-y: auto !important;
+            overflow-x: hidden !important;
+
+            overscroll-behavior: contain !important;
+
+            -webkit-overflow-scrolling: touch !important;
+        }
+
+        /* Keep the invoice and quotation heading visible */
+        #createModal .altair-document-modal-header,
+        #quotationModal .altair-document-modal-header,
+        #addModal .modal-header,
+        #editModal .modal-header,
+        #expenseModal .modal-header,
+        #recurringModal .modal-header,
+        #investmentModal .modal-header {
+
+            flex-shrink: 0 !important;
+        }
+
+        /* Make sure form fields fit inside the modal */
+        #createModal *,
+        #quotationModal *,
+        #addModal *,
+        #editModal *,
+        #expenseModal *,
+        #recurringModal *,
+        #editRecurringModal *,
+        #investmentModal *,
+        #editItemModal *,
+        #editExpenseModal * {
+
+            box-sizing: border-box;
+        }
+
+        /* Mobile screens */
+        @media (max-width: 700px) {
+
+            #createModal,
+            #quotationModal,
+            #addModal,
+            #editModal,
+            #expenseModal,
+            #recurringModal,
+            #editRecurringModal,
+            #investmentModal,
+            #editItemModal,
+            #editExpenseModal {
+
+                padding: 12px !important;
+            }
+
+            #createModal .altair-document-modal-card,
+            #quotationModal .altair-document-modal-card,
+            #addModal .modal-box,
+            #editModal .modal-box,
+            #expenseModal .modal-box,
+            #recurringModal .modal-box,
+            #editRecurringModal .modal-box,
+            #investmentModal .modal-box,
+            #editItemModal .modal-box,
+            #editExpenseModal .modal-box {
+
+                width: 100% !important;
+                max-width: 100% !important;
+
+                max-height: calc(100vh - 24px) !important;
+                max-height: calc(100dvh - 24px) !important;
+            }
+        }
     </style>
 
     <script>
