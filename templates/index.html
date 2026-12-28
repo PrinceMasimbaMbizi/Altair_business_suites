@@ -35978,7 +35978,6 @@
 
                 <span class="nav-icon">📘</span>
                 <span>Facebook Analytics</span>
-
             </a>
 
             <a href="{{ url_for('whatsapp_analytics') }}"
@@ -36075,12 +36074,61 @@
                 <span class="nav-icon">🚪</span><span>Logout</span>
             </a>
         </aside>{% endif %}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
         <main class="main {% if active_view in ['login', 'register', 'company_setup'] %}auth-main{% endif %}"
             id="mainContent">
             {% if active_view == 'security' %}{% include 'security.html' %}{% endif %}
+
+
+
             <!-- ==================== DASHBOARD SECTION ==================== -->
             {% if active_view == 'dashboard' %}<section class="unified-view dashboard-unified-view" id="view-dashboard">
-
 
                 <!-- 
                  TOP BAR
@@ -37229,9 +37277,7 @@
                 </section>
 
 
-                <!-- ============================
-             CUSTOMER TABLE
-        ============================ -->
+               
 
                 <!-- ==================== CUSTOMERS SUBSECTION — CUSTOMER LIST AND ACTIONS ==================== -->
                 <section class="content-card">
