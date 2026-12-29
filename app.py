@@ -83,9 +83,50 @@ app.config.update(
 
 
 
+_TEMPLATE_VIEW_MAP = {
+    "dashboard.html": "dashboard",
+    "customer.html": "customer",
+    "invoice.html": "invoice",
+    "invoice_view.html": "invoice_view",
+    "view_quotation.html": "quotation_view",
+    "items.html": "items",
+    "transactions.html": "transactions",
+    "ai_leads.html": "ai_leads",
+    "business_analytics.html": "business_analytics",
+    "settings.html": "settings",
+    "help_support.html": "help_support",
+    "company_setup.html": "company_setup",
+    "login.html": "login",
+    "register.html": "register",
+    "forecasting.html": "forecasting",
+    "employees_team.html": "employees_team",
+    "documents_reports.html": "documents_reports",
+    "billing_payments.html": "billing_payments",
+    "billing_history.html": "billing_history",
+    "integrations.html": "integrations",
+    "subscription_plans.html": "coming_soon",
+    "usage_limits.html": "coming_soon",
+    "notifications.html": "notifications",
+}
+
 def render_template(template_name, **context):
-    """Render each screen using its own template file."""
-    return _flask_render_template(template_name, **context)
+    """Render all app screens through the single index.html frontend."""
+    name = str(template_name or "")
+    if name == "index.html":
+        context.setdefault("active_view", request.args.get("view", "dashboard"))
+        return _flask_render_template("index.html", **context)
+
+    
+    
+    if name in ("login.html", "register.html"):
+        return _flask_render_template(name, **context)
+
+    view = _TEMPLATE_VIEW_MAP.get(name)
+    if view:
+        context["active_view"] = view
+        return _flask_render_template("index.html", **context)
+    
+    return _flask_render_template(name, **context)
 
 
 
@@ -4646,7 +4687,7 @@ def facebook_analytics():
                 selected_page = next((page for page in facebook_pages if page["is_selected"]), None)
 
         return _flask_render_template(
-            "facebook_analytics.html", company=company,
+            "index.html", active_view="facebook_analytics", company=company,
             facebook_pages=facebook_pages, selected_facebook_page=selected_page,
             facebook_insights=facebook_insights, facebook_sync_error=facebook_sync_error,
             user_name=session.get("user_name"), user_email=session.get("user_email")
@@ -4944,7 +4985,8 @@ def employees_team():
         tasks = cur.fetchall()
 
         return _flask_render_template(
-            "employees_team.html",
+            "index.html",
+            active_view="employees_team",
             company=company,
             employees=employees,
             tasks=tasks,
@@ -5020,7 +5062,7 @@ def documents_reports():
         cur.execute("SELECT * FROM abs_documents WHERE user_id=%s AND company_id=%s ORDER BY created_at DESC",
                     (session["user_id"],company["id"]))
         documents = cur.fetchall()
-        return _flask_render_template("documents_reports.html",
+        return _flask_render_template("index.html", active_view="documents_reports",
             company=company, documents=documents, user_name=session.get("user_name"),
             user_email=session.get("user_email"))
     finally:
@@ -5132,7 +5174,7 @@ def notifications():
             (session["user_id"],company["id"]))
         notification_rows = cur.fetchall()
         unread_count = sum(1 for n in notification_rows if not n["is_read"])
-        return _flask_render_template("notifications.html",
+        return _flask_render_template("index.html", active_view="notifications",
             company=company, notifications=notification_rows, unread_count=unread_count,
             user_name=session.get("user_name"), user_email=session.get("user_email"))
     finally:
@@ -5178,7 +5220,7 @@ def integrations():
         cur.execute("SELECT * FROM abs_integrations WHERE user_id=%s AND company_id=%s ORDER BY created_at DESC",
                     (session["user_id"],company["id"]))
         integration_rows = cur.fetchall()
-        return _flask_render_template("integrations.html",
+        return _flask_render_template("index.html", active_view="integrations",
             company=company, integrations=integration_rows, user_name=session.get("user_name"),
             user_email=session.get("user_email"))
     finally:
@@ -5300,7 +5342,7 @@ def coming_soon(feature):
                     {"label": "Leads", "count": leads_count, "icon": "🎯"},
                 ]
 
-            return _flask_render_template("coming_soon.html", **context)
+            return _flask_render_template("index.html", **context)
         finally:
             cur.close()
             db.close()
@@ -5326,7 +5368,7 @@ def coming_soon(feature):
     if response:
         return response
     return _flask_render_template(
-        "coming_soon.html", company=company,
+        "index.html", active_view="coming_soon", company=company,
         feature=feature_data, feature_slug=feature,
         user_name=session.get("user_name"), user_email=session.get("user_email")
     )
@@ -5493,7 +5535,7 @@ def forecasting():
     total_expenses = round(sum(expense_history), 2)
 
     return _flask_render_template(
-        "forecasting.html", company=company,
+        "index.html", active_view="forecasting", company=company,
         user_name=session.get("user_name"), user_email=session.get("user_email"),
         period=period, revenue_change=revenue_change, expense_change=expense_change,
         forecast_revenue_total=forecast_revenue_total,
@@ -7908,7 +7950,8 @@ def whatsapp_analytics():
         whatsapp_events = cur.fetchall()
 
         return _flask_render_template(
-            "whatsapp_analytics.html",
+            "index.html",
+            active_view="whatsapp_analytics",
             company=company,
             whatsapp_accounts=whatsapp_accounts,
             selected_whatsapp_account=selected_whatsapp_account,
@@ -10895,124 +10938,6 @@ def delete_item(item_id):
 
 
 
-@app.route("/security", methods=["GET"])
-
-# ACCOUNT SECURITY PAGE
-
-def security():
-    if "user_id" not in session:
-        return redirect(url_for("login"))
-
-    # A session-bound token protects the password-change form against cross-site submissions.
-    if not session.get("security_csrf_token"):
-        session["security_csrf_token"] = secrets.token_urlsafe(32)
-
-    return render_template(
-        "security.html",
-        security_csrf_token=session["security_csrf_token"],
-        security_user_name=session.get("user_name", "Account user"),
-        security_user_email=session.get("user_email", ""),
-    )
-
-
-@app.route("/security/change-password", methods=["POST"])
-
-def security_change_password():
-    if "user_id" not in session:
-        return redirect(url_for("login"))
-
-    submitted_token = request.form.get("csrf_token", "")
-    expected_token = session.get("security_csrf_token", "")
-    if not submitted_token or not expected_token or not hmac.compare_digest(
-        submitted_token, expected_token
-    ):
-        flash("Your security form expired. Please try again.", "error")
-        session.pop("security_csrf_token", None)
-        return redirect(url_for("security"))
-
-    current_password = request.form.get("current_password", "")
-    new_password = request.form.get("new_password", "")
-    confirm_password = request.form.get("confirm_password", "")
-
-    if not current_password or not new_password or not confirm_password:
-        flash("Please complete all password fields.", "error")
-        return redirect(url_for("security"))
-
-    if len(new_password) < 8:
-        flash("Your new password must contain at least 8 characters.", "error")
-        return redirect(url_for("security"))
-
-    if len(new_password) > 128:
-        flash("Your new password must not exceed 128 characters.", "error")
-        return redirect(url_for("security"))
-
-    if new_password != confirm_password:
-        flash("The new password and confirmation do not match.", "error")
-        return redirect(url_for("security"))
-
-    if current_password == new_password:
-        flash("Choose a new password that is different from your current password.", "error")
-        return redirect(url_for("security"))
-
-    db = None
-    cursor = None
-    try:
-        db = get_db_connection()
-        cursor = db.cursor(dictionary=True)
-        cursor.execute(
-            "SELECT password_hash FROM users WHERE id = %s LIMIT 1",
-            (session["user_id"],),
-        )
-        user = cursor.fetchone()
-
-        if not user or not user.get("password_hash"):
-            flash("We could not verify your account. Please log in again.", "error")
-            session.clear()
-            return redirect(url_for("login"))
-
-        if not check_password_hash(user["password_hash"], current_password):
-            flash("Your current password is incorrect.", "error")
-            return redirect(url_for("security"))
-
-        new_password_hash = generate_password_hash(new_password)
-        cursor.execute(
-            "UPDATE users SET password_hash = %s WHERE id = %s",
-            (new_password_hash, session["user_id"]),
-        )
-        if cursor.rowcount != 1:
-            db.rollback()
-            flash("Your password could not be updated. Please try again.", "error")
-            return redirect(url_for("security"))
-
-        db.commit()
-        # Rotate the form token after a successful password change.
-        session["security_csrf_token"] = secrets.token_urlsafe(32)
-        flash("Your password has been changed successfully.", "success")
-        return redirect(url_for("security"))
-
-    except Exception:
-        if db:
-            try:
-                db.rollback()
-            except Exception:
-                pass
-        app.logger.exception("SECURITY PASSWORD CHANGE ERROR")
-        flash("We could not change your password right now. Please try again.", "error")
-        return redirect(url_for("security"))
-
-    finally:
-        if cursor:
-            try:
-                cursor.close()
-            except Exception:
-                pass
-        if db:
-            try:
-                db.close()
-            except Exception:
-                pass
-
-
 @app.route(
     "/settings",
     methods=["GET", "POST"]
@@ -11690,7 +11615,8 @@ def ai_leads():
         
 
         return render_template(
-            "ai_leads.html",
+            "index.html",
+            active_view="ai_leads",
             company=company,
             leads=leads,
             total_leads=total_leads,
@@ -12021,7 +11947,8 @@ def update_lead_status(lead_id):
         stats = cursor.fetchone()
 
         return render_template(
-            "ai_leads.html",
+            "index.html",
+            active_view="ai_leads",
             company=company,
             leads=leads,
             total_leads=stats["total_leads"],
@@ -12974,7 +12901,8 @@ def search_ai_leads():
 
     return render_template(
 
-        "ai_leads.html",
+        "index.html",
+        active_view="ai_leads",
 
         company=get_company_for_user(
             user_id
