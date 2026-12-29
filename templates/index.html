@@ -35732,6 +35732,16 @@
     </style>
 
 
+
+
+
+
+
+
+
+
+
+
     <style id="abs-dashboard-layout-final-fix">
         /*
          * Final dashboard layout correction.
@@ -35820,6 +35830,43 @@
                 height: 280px !important;
                 min-height: 280px !important;
             }
+        }
+
+
+
+        /* FIX: Keep the company logo properly sized in the sidebar */
+        #appSidebar .company-brand {
+            display: flex !important;
+            align-items: center !important;
+            gap: 10px !important;
+            min-width: 0 !important;
+            margin-bottom: 40px !important;
+            overflow: hidden !important;
+        }
+
+        #appSidebar .company-logo-image,
+        #appSidebar .company-logo-placeholder {
+            display: flex;
+            width: 42px !important;
+            height: 42px !important;
+            min-width: 42px !important;
+            max-width: 42px !important;
+            min-height: 42px !important;
+            max-height: 42px !important;
+            flex: 0 0 42px !important;
+            object-fit: contain !important;
+            border-radius: 8px !important;
+        }
+
+        #appSidebar .company-brand>span {
+            display: block !important;
+            min-width: 0 !important;
+            overflow: hidden !important;
+            white-space: nowrap !important;
+            text-overflow: ellipsis !important;
+            color: white !important;
+            font-size: 13px !important;
+            font-weight: 700 !important;
         }
     </style>
 </head>
